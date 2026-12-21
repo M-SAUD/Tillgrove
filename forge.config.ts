@@ -4,7 +4,12 @@ import { VitePlugin } from '@electron-forge/plugin-vite';
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
 
+import { clearStaleCrashpadPipe } from './scripts/dev-crashpad';
+
 const config: ForgeConfig = {
+  hooks: {
+    preStart: async () => { clearStaleCrashpadPipe(process.env, process.platform); },
+  },
   packagerConfig: {
     asar: true,
     executableName: 'Tillgrove',
@@ -12,7 +17,7 @@ const config: ForgeConfig = {
     extraResource: ['LICENSE'],
   },
   rebuildConfig: {},
-  makers: [new MakerSquirrel({ name: 'elite_auto_care_ledger', setupExe: 'Tillgrove-Beta-Setup.exe', setupIcon: 'src/assets/icon.ico' })],
+  makers: [new MakerSquirrel({ name: 'Tillgrove', setupExe: 'Tillgrove-Setup.exe', setupIcon: 'src/assets/icon.ico' })],
   plugins: [
     new VitePlugin({
       build: [

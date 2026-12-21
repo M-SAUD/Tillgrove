@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" data-motion="idle" viewBox="0 0 500 500" width="500" height="500">
+<title>Pip the wallet</title><style><![CDATA[
+@media (prefers-reduced-motion: no-preference) {
+  #pip-motion { transform-origin: 250px 360px; animation: pip-breathe 4.8s ease-in-out infinite; }
+  svg[data-motion="waiting"] #pip-motion { animation: pip-wait 1.6s ease-in-out infinite; }
+  svg[data-motion="jump"] #pip-motion { animation: pip-jump 900ms ease-out 2; }
+  svg[data-motion="dance"] #pip-motion { animation: pip-dance 1.2s ease-in-out 3; }
+  #pip-eyes { transform-origin: 242px 270px; animation: pip-blink 6.4s ease-in-out infinite; }
+  #scarf { transform-origin: 285px 329px; animation: scarf-sway 4.8s ease-in-out infinite; }
+  @keyframes pip-breathe { 0%,100% { transform: translateY(0) rotate(0deg); } 48% { transform: translateY(-2px) rotate(.6deg); } 75% { transform: translateY(-1px) rotate(-.25deg); } }
+  @keyframes pip-wait { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-3px); } }
+  @keyframes pip-jump { 0%,100% { transform: translateY(0) scale(1); } 15% { transform: scale(1.05,.95); } 45% { transform: translateY(-25px) scale(.97,1.04); } 75% { transform: translateY(0) scale(1.04,.96); } }
+  @keyframes pip-dance { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-9deg) translateY(-6px); } 45% { transform: rotate(7deg); } 70% { transform: rotate(-7deg) translateY(-6px); } 85% { transform: rotate(6deg); } }
+  @keyframes pip-blink { 0%, 45%, 47%, 100% { transform: scaleY(1); } 46% { transform: scaleY(.12); } }
+  @keyframes scarf-sway { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(.7deg); } }
+}
+]]></style><defs><linearGradient id="body" x2="0" y2="1"><stop stop-color="#236e54"/><stop offset="1" stop-color="#12503f"/></linearGradient></defs>
+
+<g id="pip-motion"><g id="cards" inkscape:groupmode="layer" inkscape:label="Cards" stroke="#110e2e" stroke-width="7" stroke-linejoin="round"><path d="M163 205 Q157 175 177 170 L310 140 Q334 135 340 158 L350 210Z" fill="#ffda8c"/><path d="M148 216 Q142 191 165 187 L305 157 Q327 153 332 177 L337 213Z" fill="#b890dc"/></g>
+<g id="wallet" inkscape:groupmode="layer" inkscape:label="Wallet" stroke="#110e2e" stroke-width="7" stroke-linejoin="round"><path d="M124 202 Q123 187 151 185 Q137 195 146 207 Q150 215 170 212 L323 191 Q357 187 365 215 L366 324 Q366 359 333 359 L165 363 Q123 365 123 325Z" fill="#4a9d75"/><path d="M132 225 Q141 235 168 231 L326 207 Q351 203 356 220 L356 320 Q357 344 330 344 L165 347 Q133 350 132 320Z" fill="url(#body)" stroke="none"/><path d="M329 249 H371 Q385 249 385 263 V296 Q385 309 372 309 H329 Q307 309 307 279 Q307 249 329 249Z" fill="#52a77d"/><circle cx="337" cy="279" r="13" fill="#ffd98d" stroke="#2d8262" stroke-width="5"/></g>
+<g id="face" inkscape:groupmode="layer" inkscape:label="Face"><g fill="none" stroke="#fff2df" stroke-linecap="round" stroke-width="6"><path d="M185 249 Q196 237 209 239 M264 238 Q278 233 289 243"/><path id="pip-eyes" d="M198 277 Q199 259 210 259 Q220 259 222 274 M263 274 Q264 258 274 258 Q284 258 286 274"/><path d="M222 294 Q241 312 260 290"/></g><rect x="174" y="286" width="19" height="10" rx="5" fill="#a776ce"/><rect x="282" y="283" width="19" height="10" rx="5" fill="#a776ce"/></g>
+<g id="cap" inkscape:groupmode="layer" inkscape:label="Cap" ><path d="M150 207 Q151 163 178 151 Q215 128 251 148 Q273 159 282 188 Q248 178 214 197 Q177 217 150 207Z" fill="#b890dc" stroke="#110e2e" stroke-width="7" stroke-linejoin="round"/><path d="M150 207 Q186 186 220 181 Q254 175 282 188 Q299 191 299 199 Q295 205 282 202 Q249 193 219 207 Q185 224 165 213Z" fill="#c7a3e6" stroke="#110e2e" stroke-width="7"/><path d="M216 170 Q202 168 203 157 Q217 157 216 170 M216 170 Q216 153 229 151 Q231 164 216 170" fill="#195a46"/></g>
+<g id="glasses" inkscape:groupmode="layer" inkscape:label="Glasses"  fill="none" stroke="#ffdc90" stroke-width="6" stroke-linecap="round"><circle cx="210" cy="270" r="27"/><circle cx="275" cy="270" r="27"/><path d="M237 266 Q243 261 248 266 M183 263 174 259 M302 262 310 258"/></g>
+<g id="scarf" inkscape:groupmode="layer" inkscape:label="Scarf" ><path d="M127 308 Q159 331 207 333 Q285 336 365 310 L365 332 Q306 359 207 354 Q159 351 126 329Z" fill="#bb91dd" stroke="#110e2e" stroke-width="7" stroke-linejoin="round"/><path d="M270 329 Q285 324 298 331 Q309 341 308 374 L271 379 Q274 350 270 329Z" fill="#caa4e7" stroke="#110e2e" stroke-width="7"/><path d="M274 376v13m10-14v13m10-15 1 13m10-16 2 12" stroke="#110e2e" stroke-width="5" stroke-linecap="round"/></g>
+</g></svg>

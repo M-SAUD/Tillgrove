@@ -1,5 +1,9 @@
+import {loadSetup,storeSetup,progress,tourStep,recordSuccess} from './services/learning.service';
+import { requireScope } from './services/workspace-scope';
+import {workspaceInputSchema} from '../shared/schemas';
 import fs from 'node:fs';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { app, BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron';
 import { z, ZodError } from 'zod';
 import type { AttachmentsService } from './services/attachments.service';
@@ -9,8 +13,10 @@ import { reportCsv, reportPdf, reportXlsx } from './services/export.service';
 import { cloud } from './services/cloud.service';
 import { createLocalBackup, restoreLocalBackup } from './services/backup.service';
 import { DomainError, ledgerService } from './services/ledger.service';
-import type { Result } from '../shared/types';
+import { generateReport } from './services/report-conversion.service';
+import type { Result, ReportResult } from '../shared/types';
 import type { AppTheme } from '../shared/types';
+import { listExchangeRates, setManualExchangeRate, removeManualExchangeRate, refreshExchangeRates, fetchHistoricalExchangeRate, automaticRatesEnabled, setAutomaticRatesEnabled } from './services/exchange-rates.service';
 
 // IPC arguments are validated by each domain service's Zod schema before mutation.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -22,6 +28,8 @@ const errorResult = (error: unknown): Result<never> => {
 };
 
 export function registerIpc(attachments: AttachmentsService, allowedOrigins: string[]) {
+  const active=new WeakMap<Electron.WebContents,string>();
+  const reportSnapshots=new WeakMap<Electron.WebContents,Map<string,{workspaceId:string;report:ReportResult}>>();
   const register = (channel: string, handler: Handler, requiresUnlock = true) => ipcMain.handle(channel, async (event, ...args) => {
     try {
       const frameUrl = event.senderFrame?.url;
@@ -29,17 +37,53 @@ export function registerIpc(attachments: AttachmentsService, allowedOrigins: str
       try { senderOrigin = frameUrl ? new URL(frameUrl).origin : ''; } catch { senderOrigin = ''; }
       if (!allowedOrigins.includes(senderOrigin)) throw new Error('Untrusted IPC sender');
       if (requiresUnlock && authService.status().locked) throw new Error('Ledger is locked');
-      return { ok: true, data: await handler(event, ...args) };
+      const current=active.get(event.sender);
+      requireScope(current,channel,args);
+      if(channel==='auth:lock'){active.delete(event.sender);reportSnapshots.delete(event.sender);}
+      const data=await handler(event,...args);
+      try {if(recordSuccess(current,channel,args,data))event.sender.send('guide:changed')} catch { /* A committed operation must never be retried for an XP failure. */ }
+      return {ok:true,data};
     } catch (error) { return errorResult(error); }
   });
 
+  register('guide:setup',loadSetup);
+  register('guide:save',(_e,state)=>storeSetup(state));
+  register('guide:progress',progress);
+  register('guide:step',(_e,id,index)=>tourStep(id,index));
   register('system:status', () => ({ version: process.versions.electron, platform: process.platform, webauthnOrigin: authService.getOrigin() }), false);
+  register('system:is-maximized', (event) => BrowserWindow.fromWebContents(event.sender)?.isMaximized() ?? false, false);
   register('system:minimize', (event) => BrowserWindow.fromWebContents(event.sender)?.minimize(), false);
   register('system:toggle-maximize', (event) => { const window = BrowserWindow.fromWebContents(event.sender); if (!window) return false; if (window.isMaximized()) window.unmaximize(); else window.maximize(); return window.isMaximized(); }, false);
   register('system:close', (event) => BrowserWindow.fromWebContents(event.sender)?.close(), false);
   register('workspaces:list', () => ledgerService.listWorkspaces());
+  register('exchange-rates:list', (_e, id) => listExchangeRates(id));
+  register('exchange-rates:set-manual', (_e, id, rate) => setManualExchangeRate(id, rate));
+  register('exchange-rates:remove-manual', (_e, id, rate) => removeManualExchangeRate(id, rate));
+  register('exchange-rates:refresh', (_e, id, base, automatic) => refreshExchangeRates(id, base, automatic));
+  register('exchange-rates:automatic', (_e,id) => automaticRatesEnabled(id));
+  register('exchange-rates:set-automatic', (_e,id,enabled) => setAutomaticRatesEnabled(id,enabled));
+  register('exchange-rates:historical', (_e, id, base, quote, date) => fetchHistoricalExchangeRate(id, base, quote, date));
   register('workspaces:create', (_e, input) => ledgerService.createWorkspace(input));
-  register('workspaces:create-demo', () => ledgerService.createDemo());
+  register('workspaces:activate',(event,id)=>{
+    if(!ledgerService.listWorkspaces().some(w=>w.id===id))throw Error('Workspace unavailable');
+    active.set(event.sender,id);
+  });
+  register('workspaces:purpose',(_e,id,purpose)=>{
+    if(ledgerService.isDemo(id))throw Error('Practice purposes are fixed.');
+    getSqlite().prepare('UPDATE workspaces SET purpose=? WHERE id=?').run(z.enum(['personal','business']).parse(purpose),id);
+  });
+  register('workspaces:create-demo', (_e, options) => ledgerService.createDemo(workspaceInputSchema.pick({purpose:true,locale:true,currency:true,timezone:true}).required().parse(options)));
+  register('workspaces:reset',(_e,id)=>{
+    const w=ledgerService.listWorkspaces().find(item=>item.id===id);
+    if(!w?.purpose||w.kind!=='practice')throw Error('Only a learning dataset can be reset.');
+    const purpose=w.purpose;
+    const result=getSqlite().transaction(()=>{
+      const files=ledgerService.removeDemo(id);
+      return {files,workspace:ledgerService.createDemo({...w,purpose})};
+    })();
+    attachments.removeStoredFiles(result.files);
+    return result.workspace;
+  });
   register('workspaces:is-demo', (_e, id) => ledgerService.isDemo(id));
   register('workspaces:remove-demo', (_e, id) => { const files = ledgerService.removeDemo(id); attachments.removeStoredFiles(files); });
   register('accounts:list', (_e, workspaceId, archived) => ledgerService.listAccounts(workspaceId, archived));
@@ -66,6 +110,7 @@ export function registerIpc(attachments: AttachmentsService, allowedOrigins: str
   register('transactions:remove', (_e, entryId, note) => ledgerService.removeTransaction(entryId, note));
   register('transactions:restore', (_e, entryId) => ledgerService.restoreTransaction(entryId));
   register('transactions:reconcile', (_e, entryId, value) => ledgerService.reconcileTransaction(entryId, value));
+  register('documents:lines', (_e, workspaceId, id) => ledgerService.documentLines(z.uuid().parse(workspaceId), z.uuid().parse(id)));
   register('documents:list', (_e, workspaceId, kind) => ledgerService.listDocuments(workspaceId, kind));
   register('documents:create', (_e, input) => ledgerService.createDocument(input));
   register('documents:pay', (_e, documentId, accountId, date) => ledgerService.payDocument(documentId, accountId, date));
@@ -75,11 +120,21 @@ export function registerIpc(attachments: AttachmentsService, allowedOrigins: str
   register('recurring:skip', (_e, occurrenceId) => ledgerService.skipOccurrence(occurrenceId));
   register('budgets:list', (_e, workspaceId) => ledgerService.listBudgets(workspaceId));
   register('budgets:upsert', (_e, input) => ledgerService.upsertBudget(input));
-  register('reports:generate', (_e, workspaceId, type, from, to) => ledgerService.report(workspaceId, type, from, to));
+  register('reports:generate', async (event, workspaceId, type, from, to, _manual, currency) => {
+    const report=await generateReport(workspaceId,type,from,to,currency);
+    if(active.get(event.sender)!==workspaceId||authService.status().locked)throw new Error('Workspace changed while the report was being prepared.');
+    const reportId=randomUUID(),snapshots=reportSnapshots.get(event.sender)??new Map();
+    report.reportId=reportId;snapshots.set(reportId,{workspaceId,report});
+    while(snapshots.size>10)snapshots.delete(snapshots.keys().next().value!);
+    reportSnapshots.set(event.sender,snapshots);return report;
+  });
   register('reports:dashboard', (_e, workspaceId, from, to) => ledgerService.dashboard(workspaceId, from, to));
-  register('reports:export', async (_e, workspaceId, type, from, to, format) => {
-    const report = ledgerService.report(workspaceId, type, from, to); const extension = format === 'xlsx' ? 'xlsx' : format;
-    const target = await dialog.showSaveDialog({ title: `Export ${report.title}`, defaultPath: `${report.title.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${to}.${extension}`, filters: [{ name: extension.toUpperCase(), extensions: [extension] }] });
+  register('reports:export', async (event, workspaceId, reportId, formatInput) => {
+    const format=z.enum(['csv','xlsx','pdf']).parse(formatInput),snapshot=reportSnapshots.get(event.sender)?.get(z.uuid().parse(reportId));
+    if(!snapshot||snapshot.workspaceId!==workspaceId)throw new Error('Run the report again before exporting.');
+    const report = {...snapshot.report}; if(ledgerService.isDemo(workspaceId))report.title='PRACTICE - '+report.title;
+    const extension = format === 'xlsx' ? 'xlsx' : format;
+    const target = await dialog.showSaveDialog({ title: `Export ${report.title}`, defaultPath: `Tillgrove-${report.title.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${report.to}.${extension}`, filters: [{ name: extension.toUpperCase(), extensions: [extension] }] });
     if (target.canceled || !target.filePath) return null;
     const data = format === 'csv' ? reportCsv(report) : format === 'xlsx' ? await reportXlsx(report) : await reportPdf(report);
     const resolved = path.resolve(target.filePath); fs.writeFileSync(resolved, data); return resolved;

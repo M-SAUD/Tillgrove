@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:svg="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="480" height="480" viewBox="0 0 240 240"
+     role="img" aria-labelledby="pip-title pip-description">
+  <title id="pip-title">Pip wardrobe study</title>
+  <desc id="pip-description">An editable, layered vector character with fitted, optional wardrobe pieces.</desc>
+  <defs>
+    <linearGradient id="wallet-front" x1="0" y1="0" x2="0.15" y2="1">
+      <stop offset="0" stop-color="#397568"/>
+      <stop offset="1" stop-color="#24564d"/>
+    </linearGradient>
+    <linearGradient id="wallet-flap" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#88bdaa"/>
+      <stop offset="1" stop-color="#5e9a89"/>
+    </linearGradient>
+    <filter id="soft-shadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <style>
+      .ink { stroke:#183e37; stroke-width:3.6; stroke-linecap:round; stroke-linejoin:round; }
+      .cosmetic-ink { stroke:#29243c; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+    </style>
+  </defs>
+
+  <!-- Inkscape opens each named group as an independently editable layer. -->
+  <g inkscape:groupmode="layer" inkscape:label="00 · Ground shadow" id="layer-shadow">
+    <ellipse cx="120" cy="204" rx="66" ry="10" fill="#151b20" opacity=".15" filter="url(#soft-shadow)"/>
+    <ellipse cx="120" cy="201" rx="59" ry="6" fill="#151b20" opacity=".1"/>
+  </g>
+
+  <g inkscape:groupmode="layer" inkscape:label="01 · Backpack (behind Pip)" id="layer-backpack">
+    <!-- Pack body sits behind the wallet. Only its sides and top peek out. -->
+    <path class="cosmetic-ink" fill="#8c79bd" d="M55 103 48 111 48 166Q48 178 60 181L75 177 75 111Q69 102 55 103Z"/>
+    <path fill="#a998d7" d="M51 122 50 112Q50 106 57 106L69 109 69 120Z"/>
+    <path class="cosmetic-ink" fill="none" stroke-width="5" d="M75 117Q82 119 82 133V162M165 117Q158 119 158 133V162"/>
+    <path fill="none" stroke="#d4c8f1" stroke-width="2.5" d="M55 132V163Q55 169 61 170"/>
+    <path class="cosmetic-ink" fill="#d7c7a1" d="M53 141Q53 136 59 136H68V165H59Q53 165 53 159Z"/>
+    <path fill="none" stroke="#183e37" stroke-width="2" d="M58 145H65M58 151H65M58 157H65"/>
+  </g>
+
+  <g inkscape:groupmode="layer" inkscape:label="02 · Pip base" id="layer-base">
+    <!-- Card and folded wallet back -->
+    <path class="ink" fill="#6da894" d="M70 98V83Q70 74 81 71L150 57Q162 55 165 67L168 103Z"/>
+    <g transform="rotate(-7 124 84)">
+      <rect x="99" y="62" width="60" height="42" rx="7" fill="#f5d69c" class="ink"/>
+      <path d="M111 76H143M111 85H132" fill="none" stroke="#bd9860" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="146" cy="91" r="4" fill="#d2ad72"/>
+    </g>
+    <!-- Main wallet body -->
+    <path class="ink" fill="url(#wallet-front)" d="M63 93Q69 98 82 97L156 88Q174 86 176 102V169Q176 185 160 188L82 195Q62 197 61 178L59 109Q59 98 63 93Z"/>
+    <!-- Subtle inset pocket keeps the original wallet identity visible. -->
+    <path d="M70 151Q72 147 80 146L157 138Q166 137 166 145V166Q166 173 158 175L81 183Q72 184 71 175Z" fill="#367264" stroke="#183e37" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M78 153 158 145" fill="none" stroke="#72a998" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>
+    <!-- Rounded side clasp -->
+    <path class="ink" fill="#acd3ba" d="M159 116H179Q186 116 186 124V143Q186 150 179 150H159Q151 150 151 133T159 116Z"/>
+    <circle cx="169" cy="133" r="3.5" fill="#183e37"/>
+    <!-- Face anchors: glasses and expressions align to these eye centers. -->
+    <g id="face-eyes" fill="#fff7df">
+      <ellipse cx="99" cy="123" rx="3.4" ry="5.3"/>
+      <ellipse cx="132" cy="123" rx="3.4" ry="5.3"/>
+    </g>
+    <path id="face-smile" d="M105 139Q116 149 128 138" fill="none" stroke="#fff7df" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M80 107Q91 101 102 104" fill="none" stroke="#a8d2c1" stroke-width="2.5" stroke-linecap="round" opacity=".75"/>
+  </g>
+
+  <g inkscape:groupmode="layer" inkscape:label="03 · Explorer cap (on head)" id="layer-cap">
+    <!-- Crown follows the wallet's upper edge; brim overlaps the top seam slightly. -->
+    <path class="cosmetic-ink" fill="#b7a3e8" d="M82 91Q84 67 101 62Q120 55 139 65Q151 72 153 91L145 96Q118 87 89 99Z"/>
+    <path d="M98 67Q111 59 125 64Q133 67 137 76Q119 71 98 78Z" fill="#d0c2f2" opacity=".75"/>
+    <path class="cosmetic-ink" fill="#9a84cf" d="M82 89Q111 82 145 89L164 94Q166 95 163 98Q125 95 88 103L78 98Q75 95 82 89Z"/>
+    <path d="M112 62Q115 76 114 87" fill="none" stroke="#8974bd" stroke-width="2.4"/>
+    <circle cx="115" cy="62" r="3" fill="#e7def9"/>
+  </g>
+
+  <g inkscape:groupmode="layer" inkscape:label="04 · Round glasses (eyes aligned)" id="layer-glasses">
+    <!-- Lens centers match face-eyes at x99 and x132, y123. -->
+    <g fill="#f3eaff" fill-opacity=".16" stroke="#e7c47d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="86" y="112" width="26" height="22" rx="9"/>
+      <rect x="119" y="112" width="26" height="22" rx="9"/>
+      <path d="M112 122Q116 119 119 122M86 120 80 118M145 120 151 118"/>
+    </g>
+    <path d="M91 116 96 114M124 116 129 114" stroke="#fff8e8" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+  </g>
+
+  <g inkscape:groupmode="layer" inkscape:label="05 · Optional neck bow tie" id="layer-bow-tie" style="display:none">
+    <path class="cosmetic-ink" fill="#e99bad" d="M113 153 96 145Q93 144 93 148V163Q94 167 98 165L113 158 128 165Q132 167 133 163V148Q132 144 129 145Z"/>
+    <circle cx="113" cy="155" r="4.5" fill="#f7d1db" stroke="#29243c" stroke-width="2.2"/>
+  </g>
+
+  <g inkscape:groupmode="layer" inkscape:label="06 · Optional business jacket" id="layer-jacket" style="display:none">
+    <!-- Jacket occupies the lower body, leaving the face and pocket readable. -->
+    <path class="cosmetic-ink" fill="#76769e" d="M72 157Q78 151 91 150L111 158 119 168 128 158 147 150Q159 151 166 158L163 181Q159 188 149 189L83 194Q72 193 68 184Z"/>
+    <path fill="#aaa9c9" d="M91 151 111 158 118 177 101 168 91 151Z"/>
+    <path fill="#aaa9c9" d="M147 151 128 158 120 177 138 168 147 151Z"/>
+    <path d="M119 168V185" stroke="#29243c" stroke-width="2.5"/>
+    <circle cx="127" cy="178" r="2.4" fill="#f3d28c"/>
+    <circle cx="127" cy="185" r="2.4" fill="#f3d28c"/>
+  </g>
+
+  <g inkscape:groupmode="layer" inkscape:label="07 · Optional notebook" id="layer-notebook" style="display:none">
+    <path class="cosmetic-ink" fill="#f0cb91" d="M151 146 178 141 185 176 158 182Z"/>
+    <path d="M157 151 174 148M159 158 176 155M160 165 178 162" fill="none" stroke="#b28349" stroke-width="2.3" stroke-linecap="round"/>
+    <path d="m155 148 6 32" stroke="#fff0cf" stroke-width="2.5"/>
+  </g>
+
+  <g inkscape:groupmode="layer" inkscape:label="08 · Optional headphones" id="layer-headphones" style="display:none">
+    <path d="M75 123V111Q75 69 114 68Q153 67 153 111V123" fill="none" stroke="#c6a6fb" stroke-width="8" stroke-linecap="round"/>
+    <rect x="70" y="116" width="13" height="22" rx="6" fill="#c6a6fb" stroke="#29243c" stroke-width="2.5"/>
+    <rect x="146" y="116" width="13" height="22" rx="6" fill="#c6a6fb" stroke="#29243c" stroke-width="2.5"/>
+  </g>
+
+  <g inkscape:groupmode="layer" inkscape:label="09 · Optional visor" id="layer-visor" style="display:none">
+    <path class="cosmetic-ink" fill="#bca9f2" d="M78 98Q111 82 146 93L163 101Q166 103 163 106Q123 100 86 111L76 106Q73 103 78 98Z"/>
+    <path d="M86 97Q112 88 140 95" fill="none" stroke="#e3dafa" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+
+  <g inkscape:groupmode="layer" inkscape:label="10 · Optional crown" id="layer-crown" style="display:none">
+    <path class="cosmetic-ink" fill="#f2ca69" d="M82 79 76 55 96 68 111 47 125 67 148 54 142 82Q112 76 82 87Z"/>
+    <path d="M86 81Q114 75 140 81" fill="none" stroke="#fff0bd" stroke-width="2.5"/>
+    <circle cx="77" cy="54" r="3.5" fill="#fff0bd"/><circle cx="111" cy="46" r="3.5" fill="#fff0bd"/><circle cx="148" cy="53" r="3.5" fill="#fff0bd"/>
+  </g>
+
+  <g inkscape:groupmode="layer" inkscape:label="11 · Optional star badge" id="layer-star-badge" style="display:none">
+    <path class="cosmetic-ink" fill="#f2ca69" d="m151 149 5 9 10 1-7 7 2 10-10-5-9 5 2-10-8-7 11-1Z"/>
+    <circle cx="152" cy="164" r="2.2" fill="#fff4ce"/>
+  </g>
+
+  <g inkscape:groupmode="layer" inkscape:label="12 · Optional champion outfit" id="layer-champion" style="display:none">
+    <path class="cosmetic-ink" fill="#d6a947" d="M72 157Q79 150 93 150L111 158 119 169 128 158 147 150Q159 151 166 158L163 182Q159 188 149 189L83 194Q72 193 68 184Z"/>
+    <path fill="#f2d887" d="m93 151 18 7 7 19-17-10ZM147 151l-19 7-8 19 18-10Z"/>
+    <path d="M119 169V186" stroke="#734d22" stroke-width="2.5"/>
+    <path d="m137 165 2 4 5 .5-3.7 3 .9 4.8-4.2-2.5-4.2 2.5.9-4.8-3.7-3 5-.5Z" fill="#fff0bd"/>
+    <path class="cosmetic-ink" fill="#f2ca69" d="M82 79 76 55 96 68 111 47 125 67 148 54 142 82Q112 76 82 87Z"/>
+  </g>
+</svg>

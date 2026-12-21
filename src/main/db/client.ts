@@ -11,7 +11,7 @@ class CompatibleDatabase implements SqliteDatabase{
  transaction<T>(operation:()=>T){return()=>{const depth=this.transactionDepth++;const savepoint=`ledger_sp_${depth}`;this.database.exec(depth===0?'BEGIN IMMEDIATE':`SAVEPOINT ${savepoint}`);try{const result=operation();this.database.exec(depth===0?'COMMIT':`RELEASE SAVEPOINT ${savepoint}`);return result}catch(error){this.database.exec(depth===0?'ROLLBACK':`ROLLBACK TO SAVEPOINT ${savepoint}`);throw error}finally{this.transactionDepth--}}}
 }
 let sqlite:SqliteDatabase|undefined;
-const schemaV2=`
+export const schemaV2=`
 PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS workspaces(id TEXT PRIMARY KEY,name TEXT NOT NULL,locale TEXT NOT NULL,currency TEXT NOT NULL,timezone TEXT NOT NULL,fiscal_year_start_month INTEGER NOT NULL,created_at TEXT NOT NULL,updated_at TEXT);
 CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY,workspace_id TEXT NOT NULL REFERENCES workspaces(id),code TEXT NOT NULL,name TEXT NOT NULL,class TEXT NOT NULL CHECK(class IN ('asset','liability','equity','income','expense')),subtype TEXT NOT NULL,user_type TEXT CHECK(user_type IN ('cash','debit_card','credit_card','virtual','investment','receivable','payable')),currency TEXT NOT NULL,note TEXT,color TEXT,icon TEXT,exclude_from_total INTEGER NOT NULL DEFAULT 0,system_role TEXT,is_system INTEGER NOT NULL DEFAULT 0,is_archived INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL,updated_at TEXT,UNIQUE(workspace_id,code));
@@ -34,10 +34,51 @@ CREATE INDEX IF NOT EXISTS journal_lines_journal ON journal_lines(journal_id);
 CREATE INDEX IF NOT EXISTS journal_lines_account ON journal_lines(account_id);
 CREATE INDEX IF NOT EXISTS audit_workspace_created ON audit_log(workspace_id,created_at);
 PRAGMA user_version=2;`;
+export const migrationV3 = `
+ALTER TABLE workspaces ADD COLUMN kind TEXT NOT NULL DEFAULT 'live' CHECK(kind IN ('live','practice'));
+ALTER TABLE workspaces ADD COLUMN purpose TEXT CHECK(purpose IN ('personal','business'));
+UPDATE workspaces SET kind='practice' WHERE EXISTS (
+ SELECT 1 FROM settings WHERE key='demo:'||workspaces.id AND value='1'
+);
+CREATE UNIQUE INDEX practice_per_purpose ON workspaces(purpose) WHERE kind='practice' AND purpose IS NOT NULL;
+CREATE TABLE achievements(id TEXT PRIMARY KEY,xp INTEGER NOT NULL,earned_at TEXT NOT NULL);
+PRAGMA user_version=3;`;
+
 export function openDatabase(userDataPath:string){
- if(sqlite)return{sqlite};fs.mkdirSync(userDataPath,{recursive:true});const filename=path.join(userDataPath,'elite-ledger.sqlite');
- if(fs.existsSync(filename)){const probe=new DatabaseSync(filename);const version=Number((probe.prepare('PRAGMA user_version').get() as {user_version?:number})?.user_version??0);probe.close();if(version===1)throw new Error('This installation uses an older database format. Your database and attachments have not been changed. Back up your application data and use the earlier version until a migration is available.');if(version>2)throw new Error('This database was created by a newer version. Your data has not been changed.');}
- sqlite=new CompatibleDatabase(filename);sqlite.pragma('journal_mode=WAL');sqlite.pragma('busy_timeout=5000');sqlite.exec(schemaV2);return{sqlite};
+ if(sqlite)return{sqlite};
+ fs.mkdirSync(userDataPath,{recursive:true});
+ const filename=path.join(userDataPath,'elite-ledger.sqlite');
+ const exists=fs.existsSync(filename);
+ let version=0;
+ if(exists){
+  const probe=new DatabaseSync(filename,{readOnly:true});
+  try { version=Number(probe.prepare('PRAGMA user_version').get()?.user_version); }
+  finally { probe.close(); }
+  if(version<2)throw new Error('This installation uses an older database format. Your database and attachments have not been changed. Back up your application data and use the earlier version until a migration is available.');
+  if(version>3)throw new Error('This database was created by a newer version. Your data has not been changed.');
+ }
+ const db=new CompatibleDatabase(filename);
+ try {
+  db.pragma('busy_timeout=5000');
+  db.pragma('foreign_keys=ON');
+  if(!exists)db.exec(schemaV2);
+  if(version===2){
+   const backup=filename+'.before-v3-'+Date.now();
+   db.prepare('VACUUM INTO ?').run(backup);
+   const check=new DatabaseSync(backup,{readOnly:true});
+   try {
+    if(check.prepare('PRAGMA integrity_check').get()?.integrity_check!=='ok'||check.prepare('PRAGMA user_version').get()?.user_version!==2)
+     throw Error('Unable to verify the pre-migration copy. No upgrade was applied.');
+   } finally {check.close()}
+  }
+  if(version!==3) db.transaction(()=>{
+   db.exec(migrationV3);
+   if(db.prepare('PRAGMA foreign_key_check').get())throw Error('Workspace upgrade failed the integrity check.');
+  })();
+  db.pragma('journal_mode=WAL');
+  sqlite=db;
+  return {sqlite};
+ } catch(error){db.close();throw error}
 }
 export function getSqlite(){if(!sqlite)throw new Error('Database has not been initialized');return sqlite}
 export function closeDatabase(){sqlite?.close();sqlite=undefined}

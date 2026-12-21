@@ -8,15 +8,15 @@ Release gaps, in priority order:
 
 1. **Data safety:** local backup and restore are available for testing, but there is no tested v1 migration. Local backups are unencrypted and must be stored securely. Older data is now left intact and cannot be opened by the current version. Add a migration with real historical fixtures and recovery instructions before encouraging upgrades.
 2. **Trust:** the PIN does not encrypt files; independent financial calculation review and broader security testing are needed. Verify report semantics and tax handling with domain experts before claiming accounting compliance.
-3. **Activation:** a sample workspace and tailored onboarding help people explore, but import, clear first-transaction guidance, and user testing are still needed. Locale handling elsewhere in the app remains inconsistent.
-4. **Distribution and maintenance:** automated release signing, update delivery, contributor CI, and published installer documentation are not yet established. Internal package and authenticator names still reflect prior branding to preserve installation and credential compatibility.
+3. **Activation:** a sample workspace and tailored onboarding help people explore, but import and user testing are still needed; guided Practice first-transaction onboarding is available. Locale handling elsewhere in the app remains inconsistent.
+4. **Distribution and maintenance:** automated release signing, update delivery, and published installer documentation are not yet established. Contributor CI is configured. Internal package and authenticator names still reflect prior branding to preserve installation and credential compatibility.
 5. **Product focus:** personal and business users have different needs. The app offers both, but no user research yet establishes which audience finds enough value to return or pay.
 
-The existing UI has coherent navigation and a reusable blue/neutral visual system, but its dense navigation and previously abrupt workspace setup create a learning burden. The new onboarding promotes selected sections and keeps the rest accessible. A full usability and accessibility audit with representative users remains pending.
+The existing UI has coherent navigation and a themed visual system, but its dense navigation and previously abrupt workspace setup create a learning burden. The new onboarding promotes selected sections and keeps the rest accessible. A full usability and accessibility audit with representative users remains pending.
 
 ## Roadmap
 
-- **Now - trust and activation:** safe migration, tested backup/restore, accounting and accessibility review, first-transaction guidance, onboarding usability tests, and reliable Windows packaging.
+- **Now - trust and activation:** tested backup/restore, accounting and accessibility review, onboarding usability tests, and reliable Windows packaging. V1 migration remains deferred until reopened.
 - **Next - usefulness:** CSV import with duplicate detection, reconciliation improvements, clearer cash-flow and report definitions, and better regional formatting. Prioritize using interviews and observed use.
 - **Later - growth:** optional encrypted backup or sync, collaboration, integrations, and more platforms only after validating demand, operational cost, security, and recovery.
 

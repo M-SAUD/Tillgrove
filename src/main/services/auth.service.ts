@@ -14,7 +14,7 @@ export class AuthService {
   private failures = 0;
   private retryAt = 0;
   private unlockInProgress = false;
-  private challenge?: { value: string; purpose: 'registration' | 'authentication'; expiresAt: number };
+  private readonly challenges = new Map<string, { purpose: 'registration' | 'authentication'; expiresAt: number }>();
   private rpId = 'elite-auto-care-ledger.invalid';
   private origin = 'https://elite-auto-care-ledger.invalid';
 
@@ -62,11 +62,11 @@ export class AuthService {
       excludeCredentials: existing.map((item) => ({ id: item.id, transports: JSON.parse(item.transports) as AuthenticatorTransportFuture[] })),
       authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'required', requireResidentKey: true, userVerification: 'required' },
     });
-    this.challenge = { value: options.challenge, purpose: 'registration', expiresAt: Date.now() + 120_000 }; return options;
+    this.challenges.set(options.challenge, { purpose: 'registration', expiresAt: Date.now() + 120_000 }); this.pruneChallenges(); return options;
   }
 
   async verifyRegistration(response: unknown) {
-    const challenge = this.consumeChallenge('registration');
+    const challenge = this.consumeChallenge('registration', (response as RegistrationResponseJSON).response.clientDataJSON);
     const verification = await verifyRegistrationResponse({ response: response as RegistrationResponseJSON, expectedChallenge: challenge, expectedOrigin: this.origin, expectedRPID: this.rpId, requireUserPresence: true, requireUserVerification: true });
     if (!verification.verified || !verification.registrationInfo.userVerified) throw new Error('Windows Hello registration could not be verified');
     const credential = verification.registrationInfo.credential;
@@ -77,11 +77,12 @@ export class AuthService {
     const credentials = getSqlite().prepare('SELECT id,transports FROM webauthn_credentials').all() as Array<{ id: string; transports: string }>;
     if (!credentials.length) throw new Error('Windows Hello has not been enrolled');
     const options = await generateAuthenticationOptions({ rpID: this.rpId, timeout: 60_000, userVerification: 'required', allowCredentials: credentials.map((item) => ({ id: item.id, transports: JSON.parse(item.transports) as AuthenticatorTransportFuture[] })) });
-    this.challenge = { value: options.challenge, purpose: 'authentication', expiresAt: Date.now() + 120_000 }; return options;
+    this.challenges.set(options.challenge, { purpose: 'authentication', expiresAt: Date.now() + 120_000 }); this.pruneChallenges(); return options;
   }
 
   async verifyAuthentication(response: unknown) {
-    const challenge = this.consumeChallenge('authentication'); const value = response as AuthenticationResponseJSON;
+    const value = response as AuthenticationResponseJSON;
+    const challenge = this.consumeChallenge('authentication', value.response.clientDataJSON);
     const stored = getSqlite().prepare('SELECT * FROM webauthn_credentials WHERE id=?').get(value.id) as { id: string; public_key: string; counter: number; transports: string } | undefined;
     if (!stored) throw new Error('Unknown Windows Hello credential');
     const verification = await verifyAuthenticationResponse({ response: value, expectedChallenge: challenge, expectedOrigin: this.origin, expectedRPID: this.rpId, requireUserVerification: true, credential: { id: stored.id, publicKey: new Uint8Array(Buffer.from(stored.public_key, 'base64')), counter: stored.counter, transports: JSON.parse(stored.transports) as AuthenticatorTransportFuture[] } });
@@ -92,7 +93,17 @@ export class AuthService {
   async removeHello(pin: string) { await this.unlockPin(pin); getSqlite().prepare('DELETE FROM webauthn_credentials').run(); }
   private pinConfigured() { return Boolean(getSqlite().prepare("SELECT 1 FROM settings WHERE key='pin_verifier'").get()); }
   private derive(pin: string, salt: Buffer): Promise<Buffer> { return new Promise((resolve, reject) => scryptCallback(pin, salt, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (error, key) => error ? reject(error) : resolve(Buffer.from(key)))); }
-  private consumeChallenge(purpose: 'registration' | 'authentication') { const current = this.challenge; this.challenge = undefined; if (!current || current.purpose !== purpose || current.expiresAt < Date.now()) throw new Error('Authentication challenge is missing or expired'); return current.value; }
+  private consumeChallenge(purpose: 'registration' | 'authentication', clientData: string) {
+    let value: { type?: string; challenge?: string };
+    try { value = JSON.parse(Buffer.from(clientData, 'base64url').toString('utf8')); }
+    catch { throw new Error('Windows Hello response contains invalid client data'); }
+    if (value.type !== (purpose === 'registration' ? 'webauthn.create' : 'webauthn.get') || !value.challenge) throw new Error('Windows Hello response does not match the requested operation');
+    const current = this.challenges.get(value.challenge);
+    if (!current || current.purpose !== purpose || current.expiresAt < Date.now()) throw new Error('Authentication challenge is missing, expired, or already used');
+    this.challenges.delete(value.challenge);
+    return value.challenge;
+  }
+  private pruneChallenges() { const now = Date.now(); for (const [challenge, record] of this.challenges) if (record.expiresAt < now) this.challenges.delete(challenge); }
 }
 
 export const authService = new AuthService();

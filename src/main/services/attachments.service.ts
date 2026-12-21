@@ -15,7 +15,8 @@ export class AttachmentsService {
     if (selected.canceled || !selected.filePaths[0]) return null;
     return this.addSelected(workspaceId,journalId,selected.filePaths[0]);
   }
-  async addSelected(workspaceId:string,journalId:string,source:string): Promise<Attachment> { const extension = path.extname(source).toLowerCase(); if (!allowedAttachmentExtensions.has(extension)) throw new Error('Unsupported attachment type');
+  async addSelected(workspaceId:string,journalId:string,source:string): Promise<Attachment> { if(!getSqlite().prepare('SELECT id FROM journal_entries WHERE workspace_id=? AND id=?').get(workspaceId,journalId))throw Error('Entry unavailable in this workspace.');
+    const extension = path.extname(source).toLowerCase(); if (!allowedAttachmentExtensions.has(extension)) throw new Error('Unsupported attachment type');
     const stats = fs.statSync(source); if (stats.size > 20 * 1024 * 1024) throw new Error('Attachment must be 20 MB or smaller');
     const attachmentId = randomUUID(); const storedName = `${attachmentId}${extension}`; fs.copyFileSync(source, path.join(this.root, storedName));
     const createdAt = new Date().toISOString(), mimeType = mimeTypes[extension]!; getSqlite().prepare('INSERT INTO attachments (id,workspace_id,journal_id,original_name,stored_name,mime_type,size,created_at) VALUES (?,?,?,?,?,?,?,?)').run(attachmentId, workspaceId, journalId, path.basename(source), storedName, mimeType, stats.size, createdAt);

@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from 'react';
 import type { Workspace } from '../../shared/types';
 import { Buddy } from './Buddy';
+import { usePip } from './Progress';
 
 function dayInZone(date: Date, timeZone: string): string {
   try {
@@ -23,6 +24,7 @@ export function recordingStreak(timestamps: string[], timeZone: string, now = ne
   return { count, today, recordedToday: days.has(today) };
 }
 export function StreakProgress({ workspace, revision }: { workspace: Workspace; revision: unknown }) {
+  const pip = usePip(workspace.id);
   const [progress, setProgress] = useState<{count: number; today: string; recordedToday: boolean}>();
   const [reminders, setReminders] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -64,6 +66,6 @@ export function StreakProgress({ workspace, revision }: { workspace: Workspace; 
     <div><h2>Recording streak</h2><p><strong>{progress.count} {progress.count === 1 ? 'day' : 'days'}</strong> · {progress.recordedToday ? 'Recorded today' : 'No transaction recorded today'}</p><small>Consecutive days you recorded a transaction · {workspace.timezone}</small></div>
     <label className="streak-reminder"><input type="checkbox" checked={reminders} onChange={event => { const enabled = event.target.checked; try { localStorage.setItem(`trackbuddy:reminder:${workspace.id}`, enabled ? '1' : '0'); setReminders(enabled); setDismissed(false); } catch { setReminders(false); } }} /> Remind me in the app</label>
     {reminders && !progress.recordedToday && !dismissed && <div className="streak-message" role="status">Ready to record a transaction? <button onClick={() => setDismissed(true)}>Dismiss</button></div>}
-    {celebrate && <div className="streak-message" role="status"><Buddy expression="cheerful" /> You recorded transactions on 10 consecutive days! <button onClick={() => setCelebrate(false)}>Dismiss</button></div>}
+    {celebrate && <div className="streak-message" role="status">{!pip.hidden && <Buddy expression="cheerful" motion="dance" />} You recorded transactions on 10 consecutive days! <button onClick={() => setCelebrate(false)}>Dismiss</button></div>}
   </section>;
 }

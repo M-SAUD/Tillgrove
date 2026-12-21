@@ -29,6 +29,7 @@ export function CloudBackupPanel() {
 
   const applyStatus = useCallback(async (next: CloudStatus, preferredVaultId = "") => {
     setStatus(next);
+    window.dispatchEvent(new CustomEvent("tillgrove-cloud",{detail:next}));
     if (!next.connected || !next.account?.cloudBackupAvailable) {
       setVaults([]);
       setVaultId("");
@@ -130,8 +131,7 @@ export function CloudBackupPanel() {
         {hasAccess && vaults.length > 0 && (
           <div className="cloud-control">
             <Field label="Backup vault">
-              <Select disabled={busy || Boolean(pending)} value={vaultId} onChange={event => {
-                const id = event.target.value;
+              <Select disabled={busy || Boolean(pending)} value={vaultId} onValueChange={id => {
                 setVaultId(id);
                 run(() => loadBackups(id));
               }}>
@@ -161,13 +161,13 @@ export function CloudBackupPanel() {
             {selectedVault?.kind !== "team" && backups.length > 0 && (
               <form className="cloud-control" onSubmit={restore}>
                 <Field label="Backup to restore">
-                  <Select required value={backupId} onChange={event => setBackupId(event.target.value)} disabled={busy}>
+                  <Select required value={backupId} onValueChange={setBackupId} disabled={busy}>
                     <option value="">Choose a backup</option>
                     {backups.map(backup => <option key={backup.id} value={backup.id}>{new Date(backup.createdAt).toLocaleString()} ({Math.ceil(backup.bytes / 1024)} KB)</option>)}
                   </Select>
                 </Field>
                 <Field label="Unlock backup with">
-                  <Select value={credentialKind} onChange={event => setCredentialKind(event.target.value === "recovery" ? "recovery" : "password")} disabled={busy}>
+                  <Select value={credentialKind} onValueChange={v => setCredentialKind(v === "recovery" ? "recovery" : "password")} disabled={busy}>
                     <option value="password">Backup password</option>
                     <option value="recovery">Recovery key</option>
                   </Select>

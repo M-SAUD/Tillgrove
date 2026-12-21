@@ -8,6 +8,11 @@ if ($setup.Count -ne 1 -or $setup[0].Length -eq 0 -or $packages.Count -ne 1) {
     throw 'Expected one non-empty Windows Setup executable and one full Squirrel package.'
 }
 
+if ($metadata.name -cne 'tillgrove' -or $metadata.productName -cne 'Tillgrove' -or
+    $setup[0].Name -cne 'Tillgrove-Setup.exe' -or $packages[0].Name -cne "Tillgrove-$($metadata.version)-full.nupkg") {
+    throw 'Unexpected application metadata or Windows installer identity.'
+}
+
 $release = (Get-Content -Raw -LiteralPath (Join-Path $makeDirectory 'RELEASES')).Trim()
 $package = $packages[0]
 $packageSha1 = (Get-FileHash -LiteralPath $package.FullName -Algorithm SHA1).Hash
@@ -19,6 +24,15 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [System.IO.Compression.ZipFile]::OpenRead($package.FullName)
 $temporaryExe = [System.IO.Path]::GetTempFileName()
 try {
+    $spec = @($archive.Entries | Where-Object { $_.Name -like '*.nuspec' })
+    if ($spec.Count -ne 1) { throw 'Expected exactly one package manifest.' }
+    $specReader = [System.IO.StreamReader]::new($spec[0].Open())
+    try {
+        [xml]$manifest = $specReader.ReadToEnd()
+        if ($manifest.package.metadata.id -cne 'Tillgrove' -or $manifest.package.metadata.title -cne 'Tillgrove') {
+            throw 'Squirrel identity or package title differs from Tillgrove.'
+        }
+    } finally { $specReader.Dispose() }
     $repositoryLicense = (Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'LICENSE')) -replace '\r\n', "`n"
     $packageLicense = $archive.GetEntry('lib/net45/resources/LICENSE')
     $packageExe = $archive.GetEntry('lib/net45/Tillgrove.exe')
@@ -35,6 +49,9 @@ try {
     }
 
     [System.IO.Compression.ZipFileExtensions]::ExtractToFile($packageExe, $temporaryExe, $true)
+    if ([System.Diagnostics.FileVersionInfo]::GetVersionInfo($temporaryExe).ProductName -cne 'Tillgrove') {
+        throw 'The bundled Windows executable has the wrong product name.'
+    }
     Push-Location -LiteralPath $repoRoot
     try {
         @'

@@ -10,6 +10,15 @@ beforeEach(() => { directory = fs.mkdtempSync(path.join(os.tmpdir(), 'elite-auth
 afterEach(() => { closeDatabase(); fs.rmSync(directory, { recursive: true, force: true }); });
 
 describe('PIN lock', () => {
+  it('matches each WebAuthn response to its own one-time challenge, even out of order', async () => {
+    auth.configureWebAuthn('https://elite-auto-care-ledger.invalid');
+    const first = await auth.registrationOptions();
+    const second = await auth.registrationOptions();
+    const responseFor = (challenge: string) => ({ id: 'ZmljdGlvbmFsLWNyZWRlbnRpYWw', rawId: 'ZmljdGlvbmFsLWNyZWRlbnRpYWw', type: 'public-key', response: { clientDataJSON: Buffer.from(JSON.stringify({ type: 'webauthn.create', challenge, origin: 'https://elite-auto-care-ledger.invalid' })).toString('base64url'), attestationObject: 'e30' } });
+    await expect(auth.verifyRegistration(responseFor(first.challenge))).rejects.toThrow();
+    await expect(auth.verifyRegistration(responseFor(second.challenge))).rejects.toThrow();
+    await expect(auth.verifyRegistration(responseFor(second.challenge))).rejects.toThrow('already used');
+  });
   it('stores a verifier, locks, rejects a wrong PIN, and accepts the right PIN', async () => {
     await auth.setupPin('2468'); expect(auth.status().locked).toBe(false); auth.lock(); expect(auth.status().locked).toBe(true);
     await expect(auth.unlockPin('1111')).rejects.toThrow('Incorrect PIN');

@@ -121,7 +121,7 @@ export const cloud = {
     await discardPrepared();
     const root = await mkdtemp(path.join(os.tmpdir(), 'trackbuddy-cloud-'));
     try {
-      const snapshot = createLocalBackup(app.getPath('userData'), root);
+      const snapshot = createLocalBackup(app.getPath('userData'), root, true);
       const file = path.join(root, 'backup.tbcloud');
       const result = await sealSnapshot(snapshot, file, password);
       await rm(snapshot, { recursive: true, force: true });
@@ -183,7 +183,7 @@ export const cloud = {
       } finally { await handle.close(); }
       const staging = path.join(root, 'snapshot');
       await openSnapshot(file, staging, credential);
-      restoreLocalBackup(app.getPath('userData'), staging);
+      restoreLocalBackup(app.getPath('userData'), staging, true);
       return true;
     } finally { await rm(root, { recursive: true, force: true }); }
   }),

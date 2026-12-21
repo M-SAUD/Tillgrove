@@ -4,8 +4,11 @@ For invited testers using Windows x64. Use a disposable Windows account or a tes
 
 ## Install and verify
 
-1. Obtain `Tillgrove-Beta-Setup.exe` and its SHA-256 checksum from the organizer. In PowerShell, from the download folder, run `Get-FileHash -Algorithm SHA256 -LiteralPath .\Tillgrove-Beta-Setup.exe`. Compare all 64 characters with the organizer's checksum. Stop if they differ.
-2. Run the installer if permitted. Open Tillgrove, create a test PIN and choose **Explore sample data**. The PIN locks the app. Local files and local backups are unencrypted.
+The new Squirrel identity requires a clean reinstall when moving from the older beta. Make and verify a full backup first. Retain the local data directory during uninstall. Stop if Tillgrove detects multiple existing data folders.
+
+
+1. Obtain `Tillgrove-Setup.exe` and its SHA-256 checksum from the organizer. In PowerShell, from the download folder, run `Get-FileHash -Algorithm SHA256 -LiteralPath .\Tillgrove-Setup.exe`. Compare all 64 characters with the organizer's checksum. Stop if they differ.
+2. Run the installer if permitted. Open Tillgrove, create a test PIN and choose **Personal Practice** or **Business Practice**. The PIN locks the app. Local files and local backups are unencrypted.
 3. Try **Customize dashboard**. Hide a card, change the order and save. Switch workspaces and reopen the app to check that your layout persists.
 4. Record a fictional expense and check the balance. Try **Last 6 months**, then export a report. Check Pip’s bow tie in Settings.
 5. In Settings, create a backup in a separate folder. Verify that glasses unlock. Add a fictional account, then restore the backup. Restore replaces **all** workspaces, attachments and the PIN with the backup contents. Sign back in with the backed-up PIN and check that the new account is gone.

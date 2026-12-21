@@ -53,6 +53,14 @@ async function createWindow() {
     width: 1440, height: 920, minWidth: 960, minHeight: 650, backgroundColor: '#212224', show: false, frame: false, titleBarStyle: 'hidden', icon: app.isPackaged ? undefined : path.resolve(process.cwd(), 'src/assets/icon.ico'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
+  const publishState = () => {
+    if (!mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+      mainWindow.webContents.send('system:maximized-changed', mainWindow.isMaximized());
+    }
+  };
+  mainWindow.on('maximize', publishState);
+  mainWindow.on('unmaximize', publishState);
+  mainWindow.on('restore', publishState);
   mainWindow.once('ready-to-show', () => mainWindow.show());
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('before-input-event', (event, input) => {

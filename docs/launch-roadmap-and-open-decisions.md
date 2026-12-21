@@ -1,6 +1,6 @@
 # Tillgrove launch roadmap and open decisions
 
-Updated 16 December 2026. This extracts the owner-supplied *Accounting desktop application — payment, licensing and chargeback prevention handbook* and maps it to the [release tracker](release-tracker.md), [feature tracker](feature-tracker.md), and source tree. Provider setup is owner-reported. This review did not inspect private dashboards or run deployed tests.
+Updated 17 December 2026. This extracts the owner-supplied *Accounting desktop application — payment, licensing and chargeback prevention handbook* and maps it to the [release tracker](release-tracker.md), [feature tracker](feature-tracker.md), and source tree. Provider setup is owner-reported. This review did not inspect private dashboards or run deployed tests.
 
 ## Feasibility and recommended scope
 
@@ -8,7 +8,14 @@ Updated 16 December 2026. This extracts the owner-supplied *Accounting desktop a
 
 Keep Electron and SQLite for all free local workflows. Use Supabase Auth for Google identity, the Cloudflare Worker for cloud authorization and subscription entitlements, D1 for metadata, R2 for encrypted backup objects, Brevo for selected transactional messages, and Creem for hosted checkout if approved and chosen. Reuse one source of truth for cloud access. A Supabase-only backend is technically possible but would require moving or replacing existing Worker behavior, metadata, and backup infrastructure. Supabase project setup alone gives no reason to make that migration.
 
-The handbook's USD 79 annual plan, two-device limit, seven-day offline license and paywalls for local reports or multiple businesses are sample choices. The existing decision makes all local features free and hosted cloud features paid. Individual at USD 9/month and Business at USD 15/user/month are provisional. Cloud requests already require a connection, so server-side entitlements can enforce paid access without an offline license. Backup and restore use snapshots. Live multi-device synchronization and shared ledger history are separate future work.
+The handbook's USD 79 annual plan, two-device limit, seven-day offline license and paywalls for local reports or multiple businesses are sample choices. The existing decision makes all local features free and hosted cloud features paid. The owner selected USD 9/month for Individual and USD 15/user/month for Business. Validate demand and costs before accepting payments. Cloud requests already require a connection, so server-side entitlements can enforce paid access without an offline license. Backup and restore use snapshots. Live multi-device synchronization and shared ledger history are separate future work.
+
+## Desktop decisions recorded on 17 December
+
+- The free desktop app works without sign-in. The editable device profile defaults to Local user and Free plan. A Business workspace does not grant Business cloud access.
+- The highlighted Cloud features button opens offline pricing for Free users. Paid and unknown plan states hide upgrade links. Individual and Business show Coming soon. No public checkout, account enrollment or subscription change is enabled.
+- Workspace icons come from a bundled external library. The sidebar, appearance settings and practice controls are implemented on the review branch. [Screenshots and technical notes](sidebar/README.md).
+- Keep existing Windows data folders in place. Leave v1 migration validation deferred, marketing site work paused and live shared ledger access disabled.
 
 ## Where things stand
 
@@ -18,7 +25,7 @@ The handbook's USD 79 annual plan, two-device limit, seven-day offline license a
 | Brevo | Setup reported. No application integration or delivered mail was verified in this review. | Verify sender and domain, assign ownership of each message type, and test inbox delivery, replies and failures. |
 | Cloudflare | Setup reported. Repo has a Worker, D1 migrations and R2 backup code with local test coverage recorded. The tracker also records a previous marketing deployment on a workers.dev host. | Verify staging API hostname, Worker deployment, D1 migrations, private R2 bindings and isolated secrets. A website deployment does not validate the backup service. |
 | Creem | Merchant setup or approval pending per owner. No Creem checkout or webhook integration found in the app. Creem lists Sri Lanka in its supported merchant countries. | Verify seller and product approval, specific payout details and sandbox availability. Country listing does not confirm approval for this account. [Creem country list](https://github.com/armitage-labs/creem/blob/main/packages/docs/merchant-of-record/supported-countries.mdx), [merchant terms](https://www.creem.io/terms). |
-| Windows | Tracker records packaged development tests and an unsigned installer verification. | Verify signed clean install, supported upgrade, data preservation, restoration, and update delivery before the relevant public release. |
+| Windows | The latest recorded review build passed 13 packaged Playwright tests. Installer verification covered an earlier unsigned build; see the release tracker for exact scope. | Verify signed clean install, supported upgrade, data preservation, restoration, and update delivery before the relevant public release. |
 
 ## Remaining tasks in delivery order
 
@@ -26,20 +33,23 @@ The handbook's USD 79 annual plan, two-device limit, seven-day offline license a
 
 - [ ] Agree on the legal publisher and signing provider. Sign and timestamp the applicable Windows artifacts after enrollment. Verify Authenticode, clean install, upgrade from the previous supported build, backups and rollback with fictional data. Preserve Squirrel identity and shortcuts. Verify signed update delivery before enabling updates.
 - Fresh Windows installs use the Tillgrove folder. Existing data stays in place by owner decision on 16 December 2026.
-- [ ] Finish locale handling, regional settings follow-up, independent ledger and multi-currency report review, and keyboard, screen reader and contrast review. Verify backup recovery on supported Windows versions and document the installed data path.
-- [ ] Review dependency notices, public repo history and settings, and the open-source PR and license. Recruit 5–10 testers for install, first entry, backup and restore. Prepare installer, checksum, release notes, download guide and demo for authorized publication.
+- [ ] Check remaining date and amount formatting across screens and exports. Additional workspace creation already validates regional inputs. Complete independent ledger and multi-currency report review and audit keyboard, screen reader and contrast behavior. Verify backup recovery on supported Windows versions and document the installed data path.
+- [ ] Review dependency notices, public repo history and settings, and third-party licenses. The MIT license is already present on local main. Recruit 5–10 testers for install, first entry, backup and restore. Prepare installer, checksum, release notes, download guide and demo for authorized publication.
 - [ ] When site work resumes, review the separate site branch, connect the owned domain and build workflow as needed, update current pricing and claims, confirm screenshots and demo, and link the signed artifact. Verify indexing and measure downloads and voluntary activation feedback. Use customer interviews to test willingness to pay.
 
 ### 2. Private cloud staging
 
 - [ ] Inventory the existing staging project, Google provider, Cloudflare hostname, Worker, D1, private R2, Brevo sender and secret configuration. Confirm test and production are isolated. Keep credentials out of the renderer, logs and repository.
 - [ ] Configure Google OAuth consent, exact redirects and test users. Wire the Electron system-browser PKCE flow through its existing main process and Worker. Map validated Supabase issuer and subject to the existing internal account. Decide how to link any existing tester identities explicitly. Test expiry, sign-out, cancellation, restart, revocation and account isolation. [Supabase Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
+- [ ] After identity linking is agreed, test the profile with approved accounts. Verify local and cloud name conflicts, editing, account switching, offline status, expired sessions and sign-out. Keep local records intact and clear the previous account’s plan on sign-out. Confirm entitlements through the Worker.
 - [ ] Deploy the private Worker with the correct D1 migrations and private R2. Test an encrypted backup, restore with password and recovery key on a second machine, missing keys, interrupted multipart writes, cleanup retries, quota enforcement near 1 GB, cross-tenant isolation, and account deletion. Review metadata and logs as well as encryption and recovery independently.
 - [ ] Implement selected-backup deletion and extra-capacity enforcement. Verify owner permissions, explicit confirmation, retry-safe metadata and object cleanup, quota credit after deletion, concurrent uploads and downgrades. Keep retained snapshots intact through cancellation. Estimate costs including retained data from canceled vaults.
 - [ ] For Business, complete invitations, authenticated key delivery and rotation, role revocation and seat changes in the desktop app. Test on two devices. Live shared ledger collaboration remains a separate milestone.
 - [ ] Authenticate the Brevo sender domain, verify the sending address, and test receipt and reply handling through a monitored mailbox. Connect Supabase custom SMTP if the chosen account flows use Supabase-generated email. Google OAuth itself does not require a Brevo login message. Put app-triggered mail on the backend, clarify which receipts and reminders the payment provider sends, and test duplicate prevention, delivery and bounce handling. [Brevo SMTP](https://help.brevo.com/hc/en-us/articles/7924908994450-Send-transactional-emails-using-Brevo-SMTP), [Supabase custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp).
 
-### 3. Creem application and sandbox billing
+### 3. Provider selection and sandbox billing
+
+Creem remains a candidate. Apply provider-specific tasks only if selected and approved.
 
 - [ ] Prepare the [nine-item merchant checklist](release-tracker.md#payment-provider-application-readiness) in parallel: custom domain, accessible demo, product description/screenshots, pricing, privacy policy, terms or EULA, refund policy, matching monitored support email, and delivery instructions. Verify merchant identity, payout bank and currency, product acceptance, fees, holds and dispute terms. Record approval separately from sandbox success.
 - [ ] Implement server-created hosted checkout and a customer portal. Use approved product IDs and bind a checkout to an authenticated internal account. Confirm seat quantities and extra storage options with the provider before selling them. Use test mode first where available. [Creem API reference](https://github.com/armitage-labs/creem/blob/main/packages/docs/api-reference/introduction.mdx).
@@ -62,11 +72,12 @@ The handbook's USD 79 annual plan, two-device limit, seven-day offline license a
 | --- | --- |
 | Creem approval and final gateway | Proceed with Creem if accepted and payout terms work for the seller. Decide whether to use Paddle or another provider if approval or settlement fails. |
 | Publisher and signing | Select the legal individual or company name, signing provider, and release approval owner. |
-| Launch offers | Confirm final monthly prices, annual option, whether Business follows Individual, seat changes and how the add-on is packaged. The handbook's annual price is unapproved. |
+| Launch offers | Decide whether to offer annual billing, when Business launches, and how seat changes and add-ons work. Monthly prices are recorded above. The handbook's annual price is unapproved. |
 | Extra storage and deletion | Set add-on size and price, unit accounting, behavior when an add-on lapses or a vault exceeds its allowance, and whether selected deletion is permanent or has a recovery window. |
+| Profile names | On first sign-in, choose whether to keep the cloud name, offer the saved local name or ask the user when the two differ. Decide which name appears after sign-out. |
 | Identity and email | Confirm the Google OAuth project owner, supported sign-in methods at launch, existing account linking and recovery, and which team or provider sends each customer message. |
 | Commercial and data policies | Approve refund, dispute and failed-payment access rules, pre-renewal reminders, cancellation path, retention and deletion disclosures, support commitments, log retention and privacy notice. Keep existing approved cancellation behavior unless explicitly revised. |
-| Release scope and domain | Confirm the custom domain, when site work resumes, tester cohort, supported Windows versions, and whether the data-directory move is required for the first public beta. |
+| Release scope and domain | Select supported Windows versions and the private tester cohort. Confirm domain and timing when site work resumes. Authorize public distribution separately. |
 | Future scope | Decide later whether there is demand for device limits, offline paid features or licensing, live sync, shared revision retention and conflict recovery. Those choices need separate validation. |
 
 Delivery priority is to verify the free Windows beta and prove private Google sign-in with a second-device cloud restore. Merchant approval and sandbox work can proceed in parallel where test credentials are available. The existing tracker remains the record for individual completion checks.

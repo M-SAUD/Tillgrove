@@ -1,5 +1,121 @@
 # Tillgrove release tracker
 
+## Documentation maintenance - 21 December 2026
+
+- Updated the README, contributor guide, product assessment and launch guidance to reflect current development behavior and checks. Removed two superseded implementation and redesign plans, including their obsolete data-reset and packaging instructions. The local owner guide is excluded from Git and was updated on this device only.
+- Documentation checks: local Markdown targets resolved and `git diff --check` passed. Release, accounting, signing and external verification gates remain open as listed below.
+
+## Pip visibility — 19 December 2026
+
+- The device-wide **Show Pip** setting hides the character across onboarding, the dashboard, learning and celebrations while keeping XP, learning progress, streaks and messages available. Existing visibility preferences are retained.
+- Typecheck, lint, build, all 67 unit tests and all 10 packaged Windows Playwright scenarios passed. The packaged guided-practice scenario also checks switching Pip off, reloading, and switching him back on. The existing renderer chunk-size warning remains.
+
+## Guided first transaction — 19 December 2026
+
+- Removed the workspace selector from the top bar. The sidebar switcher remains available.
+- Added an onboarding entry to a guided Practice expense. Closing the form keeps the prompt available. Saving the expense completes the prompt and uses the existing learning achievement. Practice remains separate from live records.
+- Typecheck, lint, build and all 65 unit tests passed. The packaged run passed 9 existing scenarios and the new scenario initially failed on an incorrect disabled-button assertion. The corrected guided scenario passed separately, including validation, resume, posting and XP. The existing renderer chunk-size warning remains.
+
+## Pip motion — 18 December 2026
+
+- Added idle, waiting, jumping and dancing motions. Workspace creation uses waiting, ordinary celebrations use jumping, and level-ups and ten-day streaks use dancing. Reduced-motion preferences suppress animation.
+- Typecheck, lint, build, 65 unit tests with two workers, and all 9 packaged Windows Playwright scenarios passed. The first concurrent unit run timed out in the cloud snapshot test; the two-worker rerun passed. SVG design files expose the same motions using the root `data-motion` attribute.
+
+## Desktop onboarding, Practice and Pip — 18 December 2026
+
+- [x] Added independent [PIN visibility buttons](sidebar/pin-visibility.png), optional Windows Hello guidance, the workspace Select, sidebar motion and a keyboard-accessible Guide. The PIN locks the application. Local ledger files and attachments are unencrypted.
+- [x] Added explicit Personal and Business choices, priorities, regional settings, optional experience and saved setup progress. Existing profiles can use Settings to resume or restart. Both purposes have the same free local tools.
+- [x] Schema v3 separates live and Practice workspaces. Opening v2 first verifies a SQLite copy beside the database and then migrates transactionally. Preserve that copy with matching attachments. Only marked legacy samples become Practice. Existing live purposes remain unset. v1 migration stays deferred. Reject future formats.
+- [x] Added Personal and Business Practice datasets, reset, main-process record ownership checks, labelled exports and live-only snapshot construction. Full local backup remains device-wide. Staged cloud restore keeps local Practice data and learning progress. Mixed cloud snapshots fail closed.
+- [x] Bundled 31 offline tours, two ten-chapter paths, a glossary and tutorials. Shared Pip XP rewards successful exercises and tour completions once. Replays and resets preserve earned items. Free users can opt out of the seven-day Coming soon comparison in Settings. No purchasing or customer cloud access was enabled.
+- [x] Installer work supersedes earlier identity guidance. The npm slug is `tillgrove`, Squirrel ID and product are `Tillgrove`, and the installer is `Tillgrove-Setup.exe`. The protocol, authentication origin and backup container stay unchanged. Use the single recognized data directory in place. Keep all folders intact if more than one is found.
+- [x] Final checks passed on Windows x64. `npm run typecheck`, `npm run lint`, `npm test -- --maxWorkers=2` (65 tests), `npx vitest run --config cloud/vitest.config.ts` (10 tests), `npm run build`, `E2E_BUILD=1` packaging and all 9 packaged Playwright cases. The existing renderer chunk-size warning remains. The full suite was repeated after integration, not separately after every phase.
+- [x] Additional packaged checks completed all 31 tours offline and verified 31 persisted tour awards. A fictional v2 profile with a configured PIN and an old Business preference migrated, unlocked and reopened its live ledger without forced setup or inferred purpose. The weekly opt-out check waits for dismissal. The workspace keyboard test waits for focus before Enter. Combined level and first-entry messages prevent one from replacing the other.
+- [x] `npm run make` with test inspection disabled and `./scripts/verify-windows-package.ps1` passed. Verified the x64 1.0.3 Squirrel ID, title, executable product name, release fuses, package contents and RELEASES checksum. Local unsigned `Tillgrove-Setup.exe` SHA-256 `BF0C1898EE821F92E84D0FA74DA36D62A2B5167B6339149866CD2469AC73BA0D`.
+- [ ] Crashpad remains unattributed. Started separate isolated Forge and packaged processes on Windows and captured their output during an 85-second launch window. Both applications started. Neither reported the original CreateFile failure. No crash collection or runtime workaround was added. A recurrence with the launcher, timestamp and emitting process is needed.
+- [ ] Release gates include clean-machine installation, old-beta uninstall and reinstall with retained fictional data, shortcut and uninstaller inspection, Windows Hello hardware checks, signing and release approval. No public release. Paid cloud, billing, live shared ledgers and the website remain paused. The site guide, billing portal and internal feedback dashboard are future work.
+
+
+## Windows Hello repeated-click fix - 17 December 2026
+
+- [x] Disable the unlock action while Windows Hello is pending and ignore duplicate invocations. Store active WebAuthn challenges independently, select each using its signed client data, and consume it once. This fixes overlapping requests overwriting the expected challenge.
+- [x] Added out-of-order and replay coverage. Type checking, lint and five auth tests passed. `npm run make` created `out/make/squirrel.windows/x64/Tillgrove-Beta-Setup.exe`.
+- [ ] The reported delay before Windows Hello responds is device and Windows controlled. The visible waiting state is improved. Measure on the owner's Windows Hello device before adjusting the 60 second WebAuthn timeout or investigating operating system latency.
+
+## Multi-currency valuation work in progress - 17 December 2026
+
+- [ ] 21 December: Accounts now offers a searchable currency breakdown, per-group native currency subtotals, account sorting and clearer missing-rate actions. Balances through the report end date remain the selected snapshot behavior. Independent accounting review, currency catalog maintenance, remaining contextual help and chart tooltip precision are still open.
+- [x] Accounts increment verification: typecheck, lint, 85 unit tests, production build, Windows test packaging and all 13 packaged Playwright tests passed. An earlier packaged attempt exposed duplicate sibling React keys that caused an Accounts render loop; the keys were removed and the full suite passed. The existing renderer chunk-size warning remains.
+- [ ] 21 December: historical provider batches now split currency-code rejections so a single unsupported currency does not discard supported results. Requests retain broad annual date windows, have a 64-request and 20-second budget, and stop starting new requests if automatic updates are turned off. Missing rates remain unavailable and the report warning says some lookups failed. Independent accounting review and provider coverage remain open.
+- [x] Historical batch verification: typecheck, lint, 85 unit tests, production build, Windows test packaging and all 13 packaged Playwright tests passed. Mock-provider tests cover split failures, preference changes and partial report rows; the packaged scenario verifies the main-process IPC path without contacting the provider. The existing large-chunk warning remains.
+- [ ] 21 December: added an offline currency glossary, contextual help for net worth and rates, and a replayable first-foreign-account introduction. The automatic introduction follows successful creation only, checks for existing foreign accounts including archived ones, respects the experienced setting, and keeps live and Practice dismissal preferences separate. Additional contextual help for the remaining terms is still open.
+- [x] Currency guidance verification: typecheck, lint, 82 unit tests, production build, Windows test packaging and all 12 packaged Playwright tests passed. The packaged test covers help, first-account guidance, opt-out and Guide replay; unit tests cover suppression conditions. The existing large-chunk warning remains.
+- [ ] 21 December: native money displays now format ledger decimal strings without converting them to binary floating point; converted estimates round once to currency minor units. Account/report values can wrap, and category chart breakdowns retain exact decimal amounts. Chart geometry and some chart tooltips still use JavaScript numbers and should be treated as visual approximations; verify remaining chart tooltips and complete independent accounting review.
+- [x] Monetary display verification: typecheck, lint, 81 unit tests, production build, Windows test packaging and all 12 packaged Playwright tests passed. Unit tests cover large and negative values, JPY and BHD rounding; a fictional packaged account verifies all digits beyond JavaScript's safe-integer range. The existing large-chunk warning remains.
+- [ ] 21 December: valuations now use a two-leg cross rate when no direct or inverse rate exists. Direct/inverse pairs take precedence; otherwise the path whose older leg has the newest effective date wins, with the intermediate currency code breaking ties. Accounts shows both legs and report exports retain both source observations. Historical quotes requested for a different date no longer count as current quotes; Accounts flags provider observations more than seven days old as stale even if recently fetched. Independent financial review remains open.
+- [x] Cross-rate verification: typecheck, lint, 80 unit tests, production build, Windows test packaging and all 12 packaged Playwright tests passed. Fictional tests cover direct precedence, inverse legs, missing legs, date matching and a Practice EUR-to-GBP cross via USD. The existing large-chunk warning remains.
+- [ ] 21 December: Settings now offers a workspace display currency, a per-workspace automatic-rate preference, an account estimate preference, saved source/date details, explicit refresh and manual rate management with direction and inverse previews. Automatic refresh and historical report lookups honor the preference in the main process; explicit refresh remains available. Practice stays offline. Review rate management and accounting behavior independently before release.
+- [x] Currency settings verification: typecheck, lint, 78 unit tests, production build, Windows test packaging and all 12 packaged Playwright tests passed. The first packaged run exposed delayed checkbox feedback; after making the update immediate with rollback on failure, the focused scenario and full suite passed. Unit tests cover workspace isolation, disabled automatic lookups and explicit refresh.
+- [ ] 21 December: added a bundled offline currency-code catalog and searchable keyboard-accessible pickers for onboarding, workspace/account/document/budget forms, Accounts display and filter, and report conversion. Existing selected codes are preserved even when absent from the catalog. Provider rate availability is separate from code selection. Audit catalog currency coverage and establish an update process before release; the catalog includes some historical and nonstandard codes.
+- [x] Catalog increment verification: typecheck, lint, 77 unit tests, production build, Windows test packaging and all 12 packaged Playwright tests passed. A fictional Practice scenario searches by name, selects with the keyboard, creates an NZD account, filters it and checks the no-results state. The existing large-chunk warning remains.
+- [ ] 21 December: converted report details now include account/category rows and monthly income and expense estimates, in the interface and exports. Rows with a zero native balance remain visible when historical rate changes produce a nonzero estimate; missing rates stay unavailable per row or month. Independent accounting review remains open, including existing native balance-sheet presentation and sign conventions.
+- [x] Detail verification: typecheck, lint, focused fictional correction, dated-rate and missing-rate tests, all 77 unit tests, production build, Windows test packaging and 11 packaged Playwright tests passed. The packaged test covers the converted row and monthly trend display. The existing large-chunk warning remains.
+- [ ] 21 December: Reports offer optional estimated conversions. Flow summaries use posting-date rates; snapshots use the closing date. Balance sheets display separate asset, liability and equity estimates. Missing rates prevent a converted total; source and date evidence appear on screen and in CSV, Excel and PDF. Export uses the main-process snapshot that was displayed. Independent accounting review remains open. Automatic historical coverage depends on provider support and connectivity.
+- [x] Report conversion verification: typecheck, lint, 76 unit tests, production build, Windows test packaging and all 11 packaged Playwright tests passed. Fictional unit fixtures cover dated manual rates, closing-date snapshots, missing rates and export contents. The packaged report test covers the conversion control and CSV export; it does not test a live provider. The existing large-chunk warning remains.
+- [ ] 21 December: added a historical rate cache that requests whole calendar-year windows (including the preceding week) rather than individual posting dates. It keeps the provider observation date and requested local date, accepts a previous observation at most seven days old, skips requests already covered by manual or cached rates, and leaves unavailable rates missing. Practice never contacts the provider; failures preserve cached values. The [Frankfurter documentation](https://frankfurter.dev/) states that blended rates are reference rates, may be cached and used commercially, and are not a substitute for official compliance rates.
+- [x] Historical cache verification: typecheck, lint, 74 unit tests, production build, Windows test packaging and all 11 packaged Playwright tests passed. At that increment historical responses were mocked and report conversion was not yet implemented; later entries above record its implementation and testing. The build retains its large-chunk warning.
+- [x] 21 December follow-up: Accounts can optionally show a secondary estimated balance for each foreign-currency account, using the selected display currency and the same dated manual/reference rate rules as the overview. The preference is local to each workspace. Native balances remain primary; missing rates are identified. Typecheck, lint, 72 unit tests, production build, Windows test packaging and all 11 packaged Playwright tests passed. The packaged Practice test covers displaying an estimate and removing its rate. The existing large-chunk warning remains.
+- [ ] 21 December follow-up: the owner chose cumulative closing-date balances for Balance Sheet, Net Worth and Debt. Native reports use all history through the end date, and the screen and exports label these as of that date. Flow reports still use the selected period. The dated-posting view has fictional-ledger coverage for entry dates, snapshots, deleted entries and workspace isolation. Independently review accounting presentation; historical provider requests must avoid disclosing individual transaction dates.
+- [x] Follow-up verification: typecheck, lint, all 71 unit tests, production build, Windows test packaging and all 11 packaged Playwright tests passed. The production build retains its existing large-chunk warning.
+- [ ] 21 December: when enabled, live workspace reference rates refresh on launch, reconnect and hourly while the unlocked app is open; Practice never calls the provider. Accounts supports manual rates and grouping. Currency catalog maintenance and broader accounting review remain open.
+- [ ] Cross-currency transfers can record the actual received amount and a source-currency fee, charged separately or withheld. Fees are linked expenses; corrections reverse both entries and deleting or restoring the transfer updates both. Unit tests cover the ledger lifecycle and a packaged Practice scenario covers a withheld fee. More edge-case and independent accounting review is needed.
+- [ ] Verification: typecheck, lint, 70 unit tests and the production build passed. Windows packaging succeeded. After making the date-sensitive scenario's fictional data and range explicit, all 11 packaged Playwright scenarios passed on a full rerun. The existing large-chunk warning remains.
+- [ ] Dashboard and transaction default date ranges use UTC while Practice data uses the workspace time zone. Near midnight this can omit current-day activity. Decide and verify workspace-time-zone date behavior across screens before changing date semantics.
+
+Earlier preliminary Accounts and exchange-rate notes have been removed because later entries above supersede them. Financial review and the other current open items remain listed above.
+
+## Forms, workspace toolbar and transaction review - 17 December 2026
+
+- [x] Matched the floating workspace toolbar to the sidebar, separated the two panels in Citrus and allowed the last dashboard row to fill its available width. See [packaged screenshots](sidebar/README.md#forms-and-transaction-review).
+- [x] Replaced native dropdowns and colour fields with themed shadcn/ui controls. Missing accounts, transfer destinations, categories and contacts have creation actions that preserve the draft. Payment confirmation requires a matching account chosen by the user.
+- [x] Linked bill, invoice and payment references by source ID. Added a read-only, workspace-scoped document line query and linked other entries to details. Removed the amount background and unsupported Edit actions. No schema, posting or balance changes.
+- [x] Added themed delete confirmation, pointer feedback and dismissible reconciliation guidance. Reconciliation marks a statement match and can be reversed.
+- [x] Passed type checking, lint, 53 unit tests, 10 Worker tests, the production build and all seven packaged Windows Playwright tests using isolated profiles. The existing renderer chunk-size warning remains. Restart Electron to load the document detail bridge. No new owner decision is needed for these local UI changes.
+
+## Sidebar frame, window controls and Windows Hello - 17 December 2026
+
+- [x] Restored the rounded inset panel in both sidebar widths. Reduced the footer to Settings, a Free-only Cloud features action and the profile. Moved Tillgrove Guide into the profile menu and restricted View plans to confirmed Free users. [Updated screenshots](sidebar/README.md).
+- [x] Synchronized the title-bar icon, label and tooltip with native window state, including maximize, restore, minimize and renderer reload. Restart the main process after updating the preload bridge and IPC handlers.
+- [x] Added distinct Windows Hello success and error announcements. Packaged tests verified cancellation, virtual platform enrollment and normal and selected text contrast across all seven themes. Physical Windows Hello testing remains open.
+- [x] Verified type checking, lint, 53 unit tests, production build, Windows packaging and six packaged Playwright tests. Re-ran the sidebar test after adding cancellation coverage. The existing renderer chunk-size warning remains.
+- [x] Added a Windows-only Forge startup check for an inherited Crashpad pipe that no longer exists. Unknown and live pipe values are preserved. Crash reporting and packaged runtime settings are unchanged.
+- [ ] The original recurring Crashpad CreateFile error remains unconfirmed. It did not reproduce in isolated development and packaged baseline runs over four minutes, including a control with the inherited variable removed. A fresh Forge launch with the guard ran for another 130 seconds without the error. If it recurs, compare the exact launching terminal, process lifetime and timestamps using an isolated profile. Keep diagnostic output private.
+
+## Compact desktop navigation and plan comparison - 17 December 2026
+
+- [x] Kept the original title bar, replaced duplicate branding with an accessible workspace switcher, and added an icon rail, narrow drawer, pinned guide, settings, cloud pricing and local profile. [Technical notes and screenshot comparisons](sidebar/README.md).
+- [x] Added per-workspace visual preferences with 218 bundled icons, eight colours and initials. Reused the existing creation, settings and sample services. Cleared stale data on workspace changes and rejected late refreshes.
+- [x] Passed typecheck, lint, 52 unit tests, 10 Worker tests, production build, Windows packaging and all six packaged Playwright tests using isolated data. The renderer chunk warning remains. No ledger migration or installer identity change.
+- [x] Rebuilt the local Windows package without the E2E flag and verified the Node inspection fuse is disabled. No installer was released.
+
+### Remaining work after the sidebar redesign
+
+- [ ] Review keyboard and screen-reader navigation, focus return, contrast and truncation across themes. Check the drawer at high zoom, short windows, long workspace names and large lists. The automated checks cover selected flows only.
+- [ ] Verify the installed app on clean and upgraded Windows systems with isolated profiles. Check sidebar preferences, workspace appearance, PIN, attachments, backup restore and rollback. Include Windows Hello on supported hardware.
+- [ ] Complete independent accounting and multi-currency review, remaining locale checks and the private tester exercise before public release.
+- [ ] Verify private Supabase sign-in, account isolation and profile changes before enabling cloud identity. Prove second-device backup recovery independently of the pricing screen.
+- [ ] Keep customer billing and team access disabled pending provider selection, sandbox tests and release approval. See [remaining work in delivery order](launch-roadmap-and-open-decisions.md#remaining-tasks-in-delivery-order) and [owner decisions](launch-roadmap-and-open-decisions.md#owner-decisions-still-open).
+
+## Category, document, and report polish · 17 December 2026
+
+- [x] Updated the npm package name shown by local scripts to `tillgrove`. Preserved the explicit Tillgrove executable name and existing Squirrel package ID.
+- [x] Made the account creation and edit exclusion checkbox readable in charcoal mode and gave it a full-width, keyboard-focusable row.
+- [x] Made Income and Expense category totals readable with a dedicated high-contrast count badge. Replaced the transaction-entry help icon's inert title tooltip with a keyboard-operable disclosure.
+- [x] Bill and invoice forms now create multiple item rows with an independent category and tax rate per row. Quantity and unit-price fields use numeric controls, validate inline, and retain the existing document posting and tax calculations.
+- [x] Audited numeric modals and added browser constraints plus main-process validation for tax rates, recurring intervals and amounts, budgets, account balances, opening balances, and exchange rates. Transaction amounts keep the existing calculator entry and character validation.
+- [x] Refined report filters, result hierarchy, trend chart styling, empty states, and currency-separated sections. Suggested CSV, Excel, and PDF names now start with `Tillgrove-`.
+- [x] Verification: typecheck, lint, 50 unit tests, production build, Windows package, and five packaged Playwright tests passed. The build retains the existing large-renderer-chunk warning. No database migration or financial posting rule changed; multi-line bills use the existing document service and balanced posting path.
+
 ## Wallet and sprout logo · 16 December 2026 · 1.0.3
 
 - [x] Renamed the public GitHub repository to `M-SAUD/Tillgrove`, updated the local `origin`, and refreshed repository links in the contributor documentation.
@@ -75,7 +191,7 @@ The payment gateway is undecided, Creem approval is pending, and the app has no 
 - [ ] Decide and test the renewal reminder, billing portal/cancellation path, statement-descriptor disclosure, refund policy, and customer support response target in sandbox. Confirm provider support for pre-renewal notices; the Creem webhook reference consulted 16 December 2026 does not list `subscription.renewal_upcoming`. Do not commit to a 48-hour refund or assume one prevents a fee without confirmation. [Creem webhook reference](https://docs.creem.io/skills/creem-api/WEBHOOKS).
 - [ ] Define and test minimal, access-controlled, time-limited dispute evidence and provider checkout fraud controls. Record billing and entitlement events needed for a dispute; exclude ledger contents and avoid collecting raw IP or full device names by default. Device activation limits apply only if a separate license-key product is chosen.
 
-See the [cloud payments and signing guide](cloud-payments-and-signing-guide.md#chargebacks-refunds-and-activation-evidence) and [launch roadmap](launch-roadmap-and-open-decisions.md#3-creem-application-and-sandbox-billing) for implementation detail. These remain open work; no billing implementation or live charge was performed.
+See the [cloud payments and signing guide](cloud-payments-and-signing-guide.md#chargebacks-refunds-and-activation-evidence) and [launch roadmap](launch-roadmap-and-open-decisions.md#3-provider-selection-and-sandbox-billing) for implementation detail. These remain open work; no billing implementation or live charge was performed.
 
 ## Current module: workspace regional settings
 
@@ -147,19 +263,20 @@ See the [cloud payments and signing guide](cloud-payments-and-signing-guide.md#c
 - [ ] Independently review financial calculations, including other multi-currency reporting paths.
 - [ ] Review calculation and report semantics with an accounting specialist.
 - [ ] Complete a full keyboard, screen-reader, contrast, and user usability audit.
-- [ ] Unify locale handling and add validated regional settings for additional workspaces.
+- [x] Validate regional settings when creating additional workspaces.
+- [ ] Apply each workspace locale consistently to remaining dates and amounts across screens and exports.
 - [x] Build a Windows x64 Squirrel installer locally and verify the TrackBuddy MIT notice in its package.
 - [x] Add a Windows CI workflow and installer verifier.
 - [x] Verify the Windows workflow on GitHub's hosted runner. The [first run](https://github.com/M-SAUD/Tillgrove/actions/runs/47300352084) passed the build, 38 unit tests, four packaged app tests, and unsigned installer verification.
 - [ ] Configure publisher signing, verify clean install and upgrade, and publish a GitHub Release with a signed installer and checksum.
 - [ ] Verify update delivery between signed releases, then link the installer from the marketing site.
-- [ ] Conduct customer interviews and test willingness to pay before setting prices.
+- [ ] Test demand for the approved monthly prices and validate storage and support costs before selling subscriptions.
 - [ ] Review dependencies, commit history, and public repository security settings before release.
-- [ ] Review and merge the [open-source readiness pull request](https://github.com/M-SAUD/Tillgrove/pull/1) so the MIT license is present on the default branch.
+- [x] Confirmed the MIT license is present on local main at commit `0302e5f`. Keep dependency notice review in the release checklist.
 
 ## Desktop and marketing site
 
-- [ ] The owner requested a site redesign. The revised source and demo are complete locally on the separate site branch; review and production deployment remain pending.
+- [ ] Paused by owner. Resume review of the separate marketing site and demo only when requested. Production deployment requires separate approval.
 - [x] Verify revised palette, navigation, and first-use flow in the packaged app.
 - [x] Verify local backup, restore, PIN unlock, and rollback copy in a packaged Windows end-to-end test.
 - [x] Apply the teal and stone desktop palette, use the SVG ledger mark, and verify frosted window and workspace bars in the packaged app.

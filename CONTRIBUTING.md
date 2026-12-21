@@ -54,7 +54,7 @@ npm run test:e2e
 Remove-Item Env:E2E_BUILD
 ```
 
-Playwright launches the packaged `Tillgrove.exe` directly with a temporary user data directory. These scenarios cover app workflows such as setup, local records, backup and restore. They do not install the Setup executable or test an in place upgrade; those remain separate release checks. The test cases are maintained in `tests/e2e/packaged.spec.ts`. Playwright runs the authored cases; it does not create them.
+Playwright launches the packaged `Tillgrove.exe` directly with a temporary user data directory. These scenarios cover app workflows such as setup, local records, backup and restore. They do not install the Setup executable or test an in place upgrade; those remain separate release checks. The test cases are maintained in `tests/e2e/`. Playwright runs the authored cases; it does not create them.
 
 When changing `cloud/` or its desktop integration, also run the Worker suite:
 
@@ -80,3 +80,11 @@ The maintainer should merge accepted contribution PRs into `tillgrove/release-re
 ## Release boundary
 
 Contributors submit source changes through pull requests; they do not publish installers as part of ordinary code review. A Windows release needs a versioned tested commit, the approved publisher and signing setup, a signed and timestamped installer, clean install and upgrade checks, a draft GitHub prerelease with checksum and release notes, and owner approval before publication. Follow the [Windows launch playbook](docs/desktop-launch-playbook.md) and release tracker for current gates. Contributions are submitted under the repository's MIT license.
+
+## Workspace and learning checks
+
+Use isolated Windows profiles and fictional records. Run the checks above after desktop changes, including the Worker suite for snapshot integration. Run `npx vitest run tests/learning.test.ts` for migration, Practice, rewards and snapshot cases. Set `E2E_BUILD=1` only for Playwright packaging. Clear it before `npm run make` and run `./scripts/verify-windows-package.ps1` to verify the release fuses, Squirrel manifest, product and setup filename.
+
+Keep workspace kind separate from optional purpose and subscription status. Authorize record IDs in the main process before using the ledger, attachment or export services. Maintain the table allowlist for live-only cloud backup and staged restore when changing SQLite. Preserve the full local backup format. New migrations must retain v1 and future databases untouched. Never use a personal ledger as a fixture.
+
+Add offline lessons in the shared learning catalogue and stable `data-tour` targets in the interface. Record exercise achievements only after successful operations. Cover failure, replay and reset, plus keyboard and reduced-motion behaviour. Do not grant XP for seed data or contribute Practice activity to live streaks.

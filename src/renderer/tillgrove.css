@@ -40,7 +40,8 @@ html[data-theme="charcoal"] {
   & .setup-choice:has(input:checked), & .theme-option.selected {background:var(--selection)!important;border-color:var(--brand)!important}
   & :is(.recharts-text,.recharts-cartesian-axis-tick-value) {fill:var(--muted)}
   & .recharts-cartesian-grid line {stroke:var(--line)}
-  & :is(.eyebrow,.account-icon,.avatar,.badge.blue,.money.transfer,.auth-icon) {color:var(--brand);background:var(--selection)}
+  & :is(.eyebrow,.account-icon,.avatar,.badge.blue,.auth-icon) {color:var(--brand);background:var(--selection)}
+  & .report-heading .eyebrow {display:inline-block;width:max-content;padding:0;background:transparent}
   & :is(.page-header h1,.card-title h2,.modal-header h2,.workspace-select select,.action-item,.account-main,.auth-card h1) {color:var(--ink)}
   & :is(.badge.green,.badge.red,.badge.amber,.form-error,.global-error) {background:#39282d;color:#ffafbb}
   & .badge.green {background:#233c2c;color:var(--success)}
@@ -58,9 +59,10 @@ html[data-theme="charcoal"] {
 .overview-title,.widget-list>div,.pip-heading,.pip-options {display:flex;align-items:center;gap:10px}
 .overview-title {justify-content:space-between;margin:0 0 18px}
 .overview-title h1 {font-size:1.6rem;letter-spacing:-.035em}
-.widget-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;align-items:stretch}
-.widget-grid>div {min-width:0}
-.widget-grid .wide-widget {grid-column:span 2}
+/* Keep saved widget order. Distribute spare width within each visible row. */
+.widget-grid {display:flex;flex-wrap:wrap;gap:18px;align-items:stretch}
+.widget-grid>div {min-width:0;flex:1 0 calc((100% - 54px)/4)}
+.widget-grid .wide-widget {flex-basis:calc((100% - 18px)/2)}
 .widget-grid .card {padding:20px!important;min-width:0}
 .widget-grid .card:only-child {height:100%}
 .widget-grid .metric {min-height:128px!important}
@@ -85,12 +87,15 @@ html[data-theme="charcoal"] {
 .pip-options {flex-wrap:wrap}
 .widget-grid .streak-panel {margin:14px 0 0;padding:16px}
 @media(max-width:1160px){
-  .widget-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .widget-grid {gap:14px}
+  .widget-grid>div {flex-basis:calc((100% - 14px)/2)}
+  .widget-grid .wide-widget {flex-basis:100%}
   .topbar .sync-state {display:none}
   .page-content {padding-inline:20px}
   .topbar {padding-inline:12px;gap:6px}
 }
 @media(max-width:760px){
+  .widget-grid>div {flex-basis:100%}
   .fold-button {display:none}
   .folded .sidebar {display:flex}
   .overview-title {flex-wrap:wrap}

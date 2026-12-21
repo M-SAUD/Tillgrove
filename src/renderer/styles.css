@@ -828,13 +828,26 @@ td {
   align-items: center;
   margin-top: 18px;
 }
-.info-box {
-  margin-top: 16px;
-  background: #e9f2ff;
-  color: #0055cc;
-  padding: 10px;
-  border-radius: 3px;
-  font-size: 0.75rem;
+.hello-feedback {
+  --tone: var(--success);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--tone) 42%, var(--glass));
+  background: color-mix(in srgb, var(--tone) 10%, var(--glass));
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 550;
+  line-height: 1.45;
+}
+.hello-feedback[role="alert"] { --tone: var(--danger); }
+.hello-feedback svg { width: 18px; height: 18px; flex: none; color: var(--tone); }
+html[data-theme] .hello-feedback span::selection {
+  color: var(--glass);
+  background: var(--ink);
 }
 .negative {
   color: var(--danger);

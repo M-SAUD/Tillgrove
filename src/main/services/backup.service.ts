@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
-import { closeDatabase, getSqlite, openDatabase } from '../db/client';
+import { closeDatabase, getSqlite, openDatabase, schemaV2, migrationV3 } from '../db/client';
 
 const databaseName = 'elite-ledger.sqlite';
 const stageName = '.trackbuddy-restore-stage';
@@ -25,7 +25,7 @@ function requireFile(file: string) {
 function safeName(name: string): string { return fileSchema.shape.name.parse(name); }
 function inside(child: string, parent: string): boolean { const relative = path.relative(parent, child); return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative)); }
 
-export function createLocalBackup(userDataPath: string, destinationRoot: string): string {
+export function createLocalBackup(userDataPath: string, destinationRoot: string, liveOnly=false): string {
   const root = fs.realpathSync(destinationRoot), dataRoot = fs.realpathSync(userDataPath);
   if (inside(root, dataRoot)) throw new Error('Choose a backup location outside the app data folder.');
   const target = path.join(root, `Tillgrove-backup-${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID().slice(0, 8)}`);
@@ -36,8 +36,14 @@ export function createLocalBackup(userDataPath: string, destinationRoot: string)
     const attachmentRoot = path.join(dataRoot, 'attachments');
     const attachmentRootStat = fs.lstatSync(attachmentRoot);
     if (!attachmentRootStat.isDirectory() || attachmentRootStat.isSymbolicLink()) throw new Error('The current attachment folder is invalid.');
-    getSqlite().prepare('VACUUM INTO ?').run(dbPath);
-    const names = getSqlite().prepare('SELECT DISTINCT stored_name FROM attachments ORDER BY stored_name').all() as { stored_name: string }[];
+    if(liveOnly){
+      const targetDb=new DatabaseSync(dbPath);
+      try {
+        targetDb.exec(schemaV2+migrationV3);
+        copyKind(targetDb,path.join(dataRoot,databaseName),'live');
+      } finally {targetDb.close()}
+    }else getSqlite().prepare('VACUUM INTO ?').run(dbPath);
+    const names = getSqlite().prepare('SELECT DISTINCT stored_name FROM attachments '+(liveOnly?"WHERE workspace_id IN (SELECT id FROM workspaces WHERE kind='live') ":"")+'ORDER BY stored_name').all() as { stored_name: string }[];
     const attachments = names.map(({ stored_name }) => {
       const name = safeName(stored_name), source = path.join(dataRoot, 'attachments', name), destination = path.join(targetAttachments, name);
       requireFile(source); fs.copyFileSync(source, destination, fs.constants.COPYFILE_EXCL);
@@ -64,7 +70,7 @@ function validateBackup(directory: string): Manifest {
   try {
     const version = Number((databaseProbe.prepare('PRAGMA user_version').get() as { user_version: number }).user_version);
     const integrity = databaseProbe.prepare('PRAGMA quick_check').get() as { quick_check: string };
-    if (version !== 2 || integrity.quick_check !== 'ok') throw new Error('Backup database is unsupported or damaged.');
+    if (![2,3].includes(version) || integrity.quick_check !== 'ok') throw new Error('Backup database is unsupported or damaged.');
     const names = databaseProbe.prepare('SELECT DISTINCT stored_name FROM attachments ORDER BY stored_name').all() as { stored_name: string }[];
     const expected = names.map((item) => safeName(item.stored_name)).sort(), actual = manifest.attachments.map((item) => item.name).sort();
     if (JSON.stringify(expected) !== JSON.stringify(actual)) throw new Error('Backup does not contain every referenced attachment.');
@@ -83,7 +89,7 @@ export function recoverInterruptedRestore(userDataPath: string): void {
   fs.rmSync(marker, { force: true });
 }
 
-export function restoreLocalBackup(userDataPath: string, directory: string): void {
+export function restoreLocalBackup(userDataPath: string, directory: string, cloudRestore=false): void {
   const source = fs.realpathSync(directory), dataRoot = fs.realpathSync(userDataPath);
   if (inside(source, dataRoot)) throw new Error('Choose a backup outside the app data folder.');
   const manifest = validateBackup(source), stage = path.join(dataRoot, stageName), rollback = path.join(dataRoot, rollbackName), marker = path.join(dataRoot, markerName);
@@ -99,6 +105,22 @@ export function restoreLocalBackup(userDataPath: string, directory: string): voi
     fs.mkdirSync(path.join(dataRoot, 'attachments'), { recursive: true });
     const currentAttachments = fs.lstatSync(path.join(dataRoot, 'attachments'));
     if (!currentAttachments.isDirectory() || currentAttachments.isSymbolicLink()) throw new Error('The current attachment folder is invalid.');
+    const staged=new DatabaseSync(path.join(stage,databaseName));
+    try {
+      if(staged.prepare('PRAGMA user_version').get()?.user_version===2)staged.exec('BEGIN;'+migrationV3+'COMMIT;');
+      if(cloudRestore){
+        if(staged.prepare("SELECT id FROM workspaces WHERE kind!='live'").get())throw Error('Mixed cloud snapshot cannot safely replace live records.');
+        if(staged.prepare("SELECT name FROM sqlite_master WHERE type IN ('trigger','view')").get())throw Error('Unexpected cloud database objects.');
+        staged.exec("DELETE FROM achievements; DELETE FROM settings WHERE key LIKE 'guide:%' OR key LIKE 'demo:%';");
+        copyKind(staged,path.join(dataRoot,databaseName),'practice');
+        for(const item of staged.prepare("SELECT DISTINCT stored_name FROM attachments WHERE workspace_id IN (SELECT id FROM workspaces WHERE kind='practice')").all()){
+          const name=safeName(String(item.stored_name)),file=path.join(dataRoot,'attachments',name);
+          requireFile(file);
+          fs.copyFileSync(file,path.join(stage,'attachments',name),fs.constants.COPYFILE_EXCL);
+        }
+      }
+      if(staged.prepare('PRAGMA foreign_key_check').get()||staged.prepare('PRAGMA integrity_check').get()?.integrity_check!=='ok')throw Error('Restored database failed validation.');
+    } finally {staged.close()}
     fs.mkdirSync(rollback);
     fs.writeFileSync(marker, 'restore in progress', { flag: 'wx' });
     closeDatabase();
@@ -111,4 +133,29 @@ export function restoreLocalBackup(userDataPath: string, directory: string): voi
     fs.rmSync(marker);
     fs.rmSync(stage, { recursive: true, force: true });
   } catch (error) { recoverInterruptedRestore(dataRoot); if (!fs.existsSync(marker)) openDatabase(dataRoot); throw error; }
+}
+
+/** Build a new database from an allowlist so discarded SQLite pages never enter a vault. */
+function copyKind(db:DatabaseSync,source:string,kind:'live'|'practice'){
+ db.prepare('ATTACH DATABASE ? AS src').run(source);
+ const ids=`SELECT id FROM src.workspaces WHERE kind='${kind}'`;
+ db.exec('PRAGMA foreign_keys=ON; BEGIN;');
+ try {
+  db.exec(`INSERT INTO main.workspaces SELECT * FROM src.workspaces WHERE id IN (${ids})`);
+  for(const table of ['accounts','categories','journal_entries','contacts','tax_rates','documents','recurring_rules','budgets','attachments','audit_log']){
+   db.exec(`INSERT INTO main.${table} SELECT * FROM src.${table} WHERE workspace_id IN (${ids})`);
+  }
+  for(const [table,column,parent] of [['document_lines','document_id','documents'],['journal_lines','journal_id','journal_entries'],['recurring_occurrences','rule_id','recurring_rules']]){
+   db.exec(`INSERT INTO main.${table} SELECT * FROM src.${table} WHERE ${column} IN (SELECT id FROM src.${parent} WHERE workspace_id IN (${ids}))`);
+  }
+  db.exec(`INSERT INTO main.settings SELECT * FROM src.settings WHERE key IN (SELECT 'exchange-rates:'||id FROM src.workspaces WHERE id IN (${ids}))`);
+  if(kind==='live'){
+   db.exec("INSERT INTO main.settings SELECT * FROM src.settings WHERE key IN ('pin_verifier','app_theme'); INSERT INTO main.webauthn_credentials SELECT * FROM src.webauthn_credentials;");
+  }else{
+   db.exec("INSERT INTO main.achievements SELECT * FROM src.achievements; INSERT INTO main.settings SELECT * FROM src.settings WHERE key LIKE 'guide:%' OR key LIKE 'demo:%';");
+  }
+  if(db.prepare('PRAGMA main.foreign_key_check').get()||db.prepare('SELECT 1 FROM main.attachments a LEFT JOIN main.journal_entries j ON a.journal_id=j.id AND a.workspace_id=j.workspace_id WHERE j.id IS NULL').get())throw Error('Inconsistent workspace references.');
+  db.exec('COMMIT');
+ }catch(error){db.exec('ROLLBACK');throw error}
+ finally{db.exec('DETACH DATABASE src')}
 }

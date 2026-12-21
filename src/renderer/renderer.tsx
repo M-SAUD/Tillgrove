@@ -5,4 +5,6 @@ import '@fontsource-variable/inter/index.css';
 import './styles.css';
 import './theme.css';
 import './tillgrove.css';
+import './sidebar.css';
+import './form-controls.css';
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
