@@ -1,3 +1,6 @@
+import {WorkspaceAppearance,saveAppearance,type Appearance} from "./components/layout/WorkspaceAvatar";
+import {language,languages,setLanguage,t,useLanguage} from './language';
+import { calendarDay, calendarRange } from '../shared/calendar';
 import type {SetupState} from '../shared/learning';
 import type {Purpose} from '../shared/types';
 import {LearningHub,ReminderSettings,PracticeTools} from './components/LearningHub';
@@ -135,9 +138,19 @@ export type Page =
 const today = () => new Date().toISOString().slice(0, 10),
   monthStart = () => `${today().slice(0, 7)}-01`,
   value = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
-const dateOffset=(days:number)=>{const value=new Date();value.setDate(value.getDate()+days);return value.toISOString().slice(0,10)};
-const transactionPeriod=(preset:string)=>{const end=today();if(preset==='last-week')return{from:dateOffset(-13),to:dateOffset(-7)};if(preset==='last-month'){const value=new Date();value.setMonth(value.getMonth()-1);const from=new Date(value.getFullYear(),value.getMonth(),1).toISOString().slice(0,10),to=new Date(value.getFullYear(),value.getMonth()+1,0).toISOString().slice(0,10);return{from,to}};if(preset==='this-year')return{from:`${end.slice(0,4)}-01-01`,to:end};return{from:monthStart(),to:end}};
-const dashboardPeriod=(preset:string)=>{const end=today();if(preset==='last-month'){const value=new Date();value.setMonth(value.getMonth()-1);return{from:new Date(value.getFullYear(),value.getMonth(),1).toISOString().slice(0,10),to:new Date(value.getFullYear(),value.getMonth()+1,0).toISOString().slice(0,10)}}if(preset==='this-year')return{from:`${end.slice(0,4)}-01-01`,to:end};if(preset==='last-six-months'){const value=new Date();value.setMonth(value.getMonth()-5);return{from:new Date(value.getFullYear(),value.getMonth(),1).toISOString().slice(0,10),to:end}}return{from:monthStart(),to:end}};
+const transactionPeriod = (preset: string, day = today()) => calendarRange(preset, day);
+const dashboardPeriod = transactionPeriod;
+function useWorkspaceDay(timeZone: string) {
+  const [day, setDay] = useState(() => calendarDay(timeZone));
+  useEffect(() => {
+    const update = () => setDay(calendarDay(timeZone));
+    update();
+    const timer = window.setInterval(update, 1000);
+    window.addEventListener('focus', update);
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', update); };
+  }, [timeZone]);
+  return day;
+}
 const resolveAmount = (expression: string) => {
   const source = expression.replace(/\s+/g, "");
   if (!source || !/^[0-9+*/.\-()]+$/.test(source)) return "";
@@ -207,6 +220,8 @@ function useAction() {
 }
 
 export function App() {
+  const appLanguage=useLanguage();
+  useEffect(()=>{document.documentElement.lang=appLanguage;},[appLanguage]);
   const [auth, setAuth] = useState<{
       pinConfigured: boolean;
       locked: boolean;
@@ -603,6 +618,9 @@ function WorkspaceModal({
   open: boolean;
   onOpenChange(value: boolean): void;
 }) {
+  const [appearance,setAppearance]=useState<Appearance>({});
+  const [imageBusy,setImageBusy]=useState(false);
+  useEffect(()=>{if(open){setAppearance({});setImageBusy(false);}},[open]);
   const action = useAction(),loadWorkspaces=useLedgerStore((state)=>state.loadWorkspaces),setWorkspace=useLedgerStore((state)=>state.setWorkspace);
   return (
     <Modal
@@ -622,13 +640,14 @@ function WorkspaceModal({
                 await window.ledgerApi.workspaces.create(validateWorkspace({
                   name: value(form, "name"),
                   purpose:value(form,"purpose"),
-                  locale: value(form, "locale"),
+                  locale: navigator.language || "en-US",
                   currency: value(form, "currency"),
                   timezone: value(form, "timezone"),
                   fiscalYearStartMonth: Number(value(form, "fiscal")),
                 })),
               );
               saveSetup(created.id,{purpose:value(form,"purpose")==="personal"?"personal":"business",goals:defaults(created.purpose!)});
+              if(Object.keys(appearance).length) {try {saveAppearance(created.id,appearance);} catch {window.alert("Workspace created. Device storage is full. Choose a smaller icon in workspace settings.");}}
               await loadWorkspaces();
               setWorkspace(created.id);
             },
@@ -641,16 +660,16 @@ function WorkspaceModal({
             name="name"
             required
             autoFocus
-            placeholder="Personal, household, or business"
+            placeholder="e.g. Home" maxLength={100}
           />
         </Field>
-        <Field label="Workspace purpose"><Select name="purpose" required defaultValue=""><option value="" disabled>Choose a purpose</option><option value="business">Business</option><option value="personal">Personal</option></Select></Field>
+        <Field label="Workspace purpose"><Select name="purpose" required defaultValue=""><option value="" disabled>{t("Choose a purpose")}</option><option value="business">{t("Business")}</option><option value="personal">{t("Personal")}</option></Select></Field>
         <Field label="Default currency">
           <CurrencyPicker name="currency" defaultValue="LKR" label="Default currency" />
         </Field>
-        <Field label="Locale"><Input name="locale" defaultValue={navigator.language || "en-US"} required /></Field>
         <Field label="Timezone"><Input name="timezone" defaultValue={Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"} required /></Field>
         <Field label="Fiscal year starts"><Select name="fiscal" defaultValue="1">{Array.from({length:12},(_,i)=><option key={i+1} value={i+1}>{new Intl.DateTimeFormat("en",{month:"long",timeZone:"UTC"}).format(new Date(Date.UTC(2024,i,1)))}</option>)}</Select></Field>
+        <details className="full"><summary>Workspace icon</summary><WorkspaceAppearance id="new" name="" business={false} onDraft={setAppearance} onBusy={setImageBusy}/></details>
         {action.error && <div className="form-error full" role="alert">{action.error}</div>}
         <div className="modal-actions full">
           <Button
@@ -660,7 +679,7 @@ function WorkspaceModal({
           >
             Cancel
           </Button>
-          <Button>Create workspace</Button>
+          <Button disabled={imageBusy}>Create workspace</Button>
         </div>
       </form>
     </Modal>
@@ -765,7 +784,7 @@ function Onboarding({ onCreated,close,onTour }: { onCreated(): Promise<void>;clo
     <Button variant="ghost" onClick={()=>showCompare(!compare)}>Compare workspaces</Button>
     {compare&&<p>Personal puts budgets and recurring expenses first. Business highlights invoices, bills and reports. Both include all local tools for free. You can change the layout without changing your records.</p>}</>}
     {step===1&&<fieldset className="setup-options"><legend>Main uses</legend>{goalChoices.map(([id,label])=><label className="setup-choice" key={id}><input type="checkbox" checked={goals.includes(id)} onChange={e=>void persist({...state,goals:e.target.checked?[...goals,id]:goals.filter(g=>g!==id)})}/>{label}</label>)}</fieldset>}
-    {step === 2 && <div className="form-grid"><Field label="Workspace name"><Input value={name} onChange={(event)=>change("name",event.target.value)} placeholder={purpose==='personal'?'My finances':'My business'} autoFocus/></Field><Field label="Currency"><CurrencyPicker value={currency} onValueChange={v=>change("currency",v)}/></Field><Field label="Locale"><Input value={locale} onChange={(event)=>change("locale",event.target.value)}/></Field><Field label="Timezone"><Input value={timezone} onChange={(event)=>change("timezone",event.target.value)}/></Field><Field label="Fiscal year starts"><Select value={String(fiscal)} onValueChange={v=>change("fiscal",Number(v))}>{Array.from({length:12},(_,i)=><option key={i+1} value={i+1}>{new Intl.DateTimeFormat('en',{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2024,i,1)))}</option>)}</Select></Field></div>}
+    {step === 2 && <div className="form-grid"><Field label="Workspace name"><Input value={name} onChange={(event)=>change("name",event.target.value)} placeholder={purpose==='personal'?'My finances':'My business'} autoFocus/></Field><Field label="Currency"><CurrencyPicker value={currency} onValueChange={v=>change("currency",v)}/></Field><Field label="Timezone"><Input value={timezone} onChange={(event)=>change("timezone",event.target.value)}/></Field><Field label="Fiscal year starts"><Select value={String(fiscal)} onValueChange={v=>change("fiscal",Number(v))}>{Array.from({length:12},(_,i)=><option key={i+1} value={i+1}>{new Intl.DateTimeFormat('en',{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2024,i,1)))}</option>)}</Select></Field></div>}
     {step===3&&<fieldset className="setup-options"><legend>Experience</legend>{(['beginner','familiar','experienced'] as const).map(v=><label className="setup-choice" key={v}><input type="radio" checked={state.experience===v} onChange={()=>change('experience',v)}/>{v[0]!.toUpperCase()+v.slice(1)}</label>)}</fieldset>}
     {step===4&&<><p>{name} · {purpose} · {currency} · {timezone}</p><p>Try a guided expense with fictional Practice data before recording your own finances.</p><Button variant="secondary" disabled={busy||!purpose} onClick={()=>purpose&&void finish(purpose,true)}>Start guided practice tour</Button></>}
     <div className="setup-actions">{step>0&&<Button variant="secondary" disabled={busy} onClick={()=>change('step',step-1)}>Back</Button>}
@@ -803,10 +822,12 @@ function PageHeader({
   );
 }
 function Dashboard({ workspace, onAccountOpen, onTransactionOpen, onCategoriesOpen }: { workspace: Workspace; onAccountOpen(): void; onTransactionOpen(type: "income" | "expense"): void; onCategoriesOpen(): void }) {
+  const day = useWorkspaceDay(workspace.timezone);
   const { refresh, loading, transactions, accounts, categories: workspaceCategories } = useLedgerStore(),
     [dashboard, setDashboard] = useState<DashboardData>(),
     [period, setPeriod] = useState("this-month"),
-    [range, setRange] = useState(() => dashboardPeriod("this-month")),
+    [customRange, setRange] = useState(() => dashboardPeriod("this-month",day)),
+    range = period === "custom" ? customRange : dashboardPeriod(period,day),
     [customFrom, setCustomFrom] = useState(range.from),
     [customTo, setCustomTo] = useState(range.to),
     [rangeError, setRangeError] = useState(""),
@@ -839,7 +860,7 @@ function Dashboard({ workspace, onAccountOpen, onTransactionOpen, onCategoriesOp
     return () => { active = false; };
   }, [workspace.id, range.from, range.to, transactions]);
   const selectPeriod = (next: string) => {
-    const nextRange = dashboardPeriod(next);
+    const nextRange = dashboardPeriod(next,day);
     setPeriod(next); setRange(nextRange); setCustomFrom(nextRange.from); setCustomTo(nextRange.to); setCustomOpen(false); setRangeError("");
   };
   const applyCustomRange = () => {
@@ -912,7 +933,7 @@ function Dashboard({ workspace, onAccountOpen, onTransactionOpen, onCategoriesOp
       balance: active && <Metric label="Included balance" sections={dashboard.balances}/>,
       income: active && <Metric label="Income" sections={dashboard.income} emptyCurrency={workspace.currency}/>,
       expenses: active && <Metric label="Expenses" sections={dashboard.expenses} emptyCurrency={workspace.currency}/>,
-      budgets: active && count("Budget alerts",dashboard.budgetAlerts.length,"At least 80% used"),
+      budgets: active && <Card className="metric"><span>{t("Next payment due")}</span>{dashboard.nextBill ? <><strong><Money value={dashboard.nextBill.total} currency={dashboard.nextBill.currency}/></strong><small><RecordLink document={dashboard.nextBill}>{dashboard.nextBill.contactName}</RecordLink> &middot; {dashboard.nextBill.dueDate}</small></> : <small>{t("No upcoming payments")}</small>}</Card>,
       recurring: active && count("Recurring",dashboard.pendingRecurring,"Pending entries"),
       trend: active && hasEntry && <Card>
           <div className="card-title">
@@ -1002,7 +1023,7 @@ function Metric({
     <Card className="metric">
       <span>{label}</span>
       {sections?.length ? <div className="metric-values">{sections.map((section) => <strong key={section.currency}>{!formatMoney(section.total,section.currency,locale).includes(section.currency) && <span className="metric-currency">{section.currency}</span>} <Money value={section.total} currency={section.currency} /></strong>)}</div> : <strong>{emptyCurrency ? <Money value="0" currency={emptyCurrency} /> : "No accounts included"}</strong>}
-      <small>{sections && sections.length > 1 ? "Currencies shown separately" : "Selected period"}</small>
+      {sections && sections.length > 1 && <small>Currencies shown separately</small>}
     </Card>
   );
 }
@@ -1018,7 +1039,8 @@ function Transactions({ workspace }: { workspace: Workspace }) {
     [period,setPeriod]=useState('this-month'),
     [expanded, setExpanded] = useState<string>(),
     action = useAction(),
-    range=transactionPeriod(period),
+    workspaceDay=useWorkspaceDay(workspace.timezone),
+    range=transactionPeriod(period,workspaceDay),
     visible = transactions.filter((entry) =>
       entry.date>=range.from&&entry.date<=range.to&&
       `${entry.description} ${entry.note ?? ""} ${entry.reference ?? ""}`
@@ -1033,14 +1055,10 @@ function Transactions({ workspace }: { workspace: Workspace }) {
         return result;
       }, {}),
     );
-  const TransactionContext = ({entry,accounts,categories}:{entry:JournalEntry;accounts:FinancialAccount[];categories:Category[]}) => {
-    const category=categories.find((item)=>item.id===entry.categoryId);
-    const from=accounts.find((item)=>item.id===entry.fromAccountId);
-    const to=accounts.find((item)=>item.id===entry.toAccountId);
-    const account=from??to;
-    const accountChip=(item:FinancialAccount|undefined,label?:string)=><span className="record-account"><IconVisual name={item?.icon}/><b>{label?`${label} ${item?.name??'Account'}`:item?.name??'Account'}</b></span>;
-    if(entry.type==='transfer') return <span className="transaction-context">{accountChip(from)}<span className="context-arrow" aria-hidden="true">-&gt;</span>{accountChip(to)}</span>;
-    return <span className="transaction-context">{category&&<span className="record-category" style={{color:category.color??undefined}}><IconVisual name={category.icon}/><b>{category.name}</b></span>}{account&&accountChip(account,from?'From':'To')}</span>;
+  const accountContext = (entry: JournalEntry) => {
+    const from = accounts.find(item=>item.id===entry.fromAccountId)?.name;
+    const to = accounts.find(item=>item.id===entry.toAccountId)?.name;
+    return [from,to].filter(Boolean).join(' \u2192 ');
   };
   return (
     <>
@@ -1086,11 +1104,9 @@ function Transactions({ workspace }: { workspace: Workspace }) {
             {groups.map(([date, entries]) => (
               <section key={date}>
                 <h3>
-                  {new Date(`${date}T12:00:00`).toLocaleDateString(undefined, {
-                    weekday: "long",
-                    month: "long",
-                    day: "numeric",
-                  })}
+                  {date===workspaceDay || Date.parse(workspaceDay)-Date.parse(date)===86400000
+                    ? new Intl.RelativeTimeFormat(language(),{numeric:'auto'}).format(date===workspaceDay?0:-1,'day')
+                    : new Intl.DateTimeFormat(language(),{weekday:'long',month:'long',day:'numeric',timeZone:'UTC',year:date.slice(0,4)!==workspaceDay.slice(0,4)?'numeric':undefined}).format(new Date(date))}
                 </h3>
                 {entries.map((entry) => (
                   <div
@@ -1105,7 +1121,7 @@ function Transactions({ workspace }: { workspace: Workspace }) {
                       <strong>{entry.transferFeeParentId ? 'Transfer fee' : entry.sourceId ? entry.note?.trim() || documents.find(doc=>doc.id===entry.sourceId)?.contactName || transactionTitle(entry,accounts,categories) : <RecordLink entry={entry}>{transactionTitle(entry,accounts,categories)}</RecordLink>}</strong>
                       <small className="entry-context">
                         {entry.type}
-                        <TransactionContext entry={entry} accounts={accounts} categories={categories}/>
+                        <span>{accountContext(entry)}</span>
                         {entry.reference && !entry.transferFeeParentId && <RecordLink entry={entry}>{entry.reference}</RecordLink>}
                         {entry.transferFeeParentId && <span>Linked to transfer</span>}
                       </small>
@@ -2946,6 +2962,7 @@ function Audit() {
   );
 }
 function SettingsPage({ workspace }: { workspace: Workspace }) {
+  const [panel,setPanel] = useState("workspace");
   const [status, setStatus] = useState<{ helloEnrolled: boolean }>(),
 
     [sampleMessage, setSampleMessage] = useState(""),
@@ -2987,31 +3004,17 @@ function SettingsPage({ workspace }: { workspace: Workspace }) {
         description="Workspace defaults and application access."
       />
       <div className="settings-layout">
-        <nav className="settings-index" aria-label="Settings sections" onClick={event => {
-          const link = (event.target as HTMLElement).closest("a");
-          const destination = link?.hash.slice(1);
-          if (destination) {
-            event.preventDefault();
-            const section = document.getElementById(destination);
-            section?.focus({ preventScroll: true });
-            section?.scrollIntoView({ block: "start" });
-          }
-        }}>
-          <a href="#settings-workspace">Workspace</a>
-          <a href="#settings-currencies">Currencies</a>
-          <a href="#settings-device">Appearance &amp; security</a>
-          <a href="#settings-backup">Backup &amp; cloud</a>
+        <nav className="settings-index" aria-label="Settings sections">
+          {Object.entries({workspace:"Workspace",currencies:"Currencies",device:"Appearance & security",backup:"Backup & cloud"}).map(([id,label])=><button key={id} type="button" aria-controls={'settings-'+id} aria-pressed={panel===id} onClick={()=>setPanel(id)}>{t(label)}</button>)}
         </nav>
-        <section tabIndex={-1} id="settings-workspace" aria-labelledby="settings-workspace-title">
-          <h2 className="settings-group-title" id="settings-workspace-title">Workspace</h2>
+        <section hidden={panel!=="workspace"} tabIndex={-1} id="settings-workspace" aria-labelledby="settings-workspace-title">
+          <h2 className="settings-group-title" id="settings-workspace-title">{t("Workspace")}</h2>
           <div className="settings-grid">
         <Card>
           <h2>{workspace.name}</h2>
+          <Field label="Language"><Select value={language()} onValueChange={setLanguage}>{Object.entries(languages).map(([code,name])=><option key={code} value={code}>{name}</option>)}</Select></Field>
           <div className="settings-list">
-            <div>
-              <span>Locale</span>
-              <strong>{workspace.locale}</strong>
-            </div>
+
             <div>
               <span>Currency</span>
               <strong>{workspace.currency}</strong>
@@ -3022,7 +3025,7 @@ function SettingsPage({ workspace }: { workspace: Workspace }) {
             </div>
           </div>
         </Card>
-        <Card><h2 data-tour="preferences">Your priorities</h2><p className="muted">Selected sections appear first in the sidebar. All sections remain available.</p><Field label="Use"><Select disabled={isDemo} value={workspace.purpose??""} onValueChange={async v=>{const purpose=v as Purpose;const r=await window.ledgerApi.workspaces.purpose(workspace.id,purpose);if(!r.ok)return setSampleMessage(r.error.message);const next={purpose,goals:setup.goals};setSetup(next);saveSetup(workspace.id,next);await useLedgerStore.getState().loadWorkspaces()}}><option disabled value="">Choose a purpose</option><option value="personal">Personal</option><option value="business">Business</option></Select></Field><div className="setup-options">{goalChoices.map(([id,label])=><label className="setup-choice" key={id}><input type="checkbox" checked={setup.goals.includes(id)} onChange={(event)=>{const next={...setup,goals:event.target.checked?[...setup.goals,id]:setup.goals.filter((item)=>item!==id)};setSetup(next);saveSetup(workspace.id,next)}}/>{label}</label>)}</div></Card>
+        <Card><h2 data-tour="preferences">Your priorities</h2><p className="muted">Selected sections appear first in the sidebar. All sections remain available.</p><Field label="Use"><Select disabled={isDemo} value={workspace.purpose??""} onValueChange={async v=>{const purpose=v as Purpose;const r=await window.ledgerApi.workspaces.purpose(workspace.id,purpose);if(!r.ok)return setSampleMessage(r.error.message);const next={purpose,goals:setup.goals};setSetup(next);saveSetup(workspace.id,next);await useLedgerStore.getState().loadWorkspaces()}}><option disabled value="">{t("Choose a purpose")}</option><option value="personal">{t("Personal")}</option><option value="business">{t("Business")}</option></Select></Field><div className="setup-options">{goalChoices.map(([id,label])=><label className="setup-choice" key={id}><input type="checkbox" checked={setup.goals.includes(id)} onChange={(event)=>{const next={...setup,goals:event.target.checked?[...setup.goals,id]:setup.goals.filter((item)=>item!==id)};setSetup(next);saveSetup(workspace.id,next)}}/>{label}</label>)}</div></Card>
         <PracticeTools workspace={workspace}/>
         {sampleMessage&&<p role="alert">{sampleMessage}</p>}
         <Card>
@@ -3032,8 +3035,8 @@ function SettingsPage({ workspace }: { workspace: Workspace }) {
         </Card>
           </div>
         </section>
-        <section tabIndex={-1} id="settings-currencies" aria-labelledby="settings-currencies-title"><h2 className="settings-group-title" id="settings-currencies-title">Currencies</h2><div className="settings-grid"><CurrencySettings key={workspace.id} workspace={workspace}/></div></section>
-        <section tabIndex={-1} data-tour="theme" id="settings-device" aria-labelledby="settings-device-title">
+        <section hidden={panel!=="currencies"} tabIndex={-1} id="settings-currencies" aria-labelledby="settings-currencies-title"><h2 className="settings-group-title" id="settings-currencies-title">{t("Currencies")}</h2><div className="settings-grid"><CurrencySettings key={workspace.id} workspace={workspace}/></div></section>
+        <section hidden={panel!=="device"} tabIndex={-1} data-tour="theme" id="settings-device" aria-labelledby="settings-device-title">
           <h2 className="settings-group-title" id="settings-device-title">Appearance &amp; security</h2>
           <div className="settings-grid">
         <Card>
@@ -3092,7 +3095,7 @@ function SettingsPage({ workspace }: { workspace: Workspace }) {
         </Card>
           </div>
         </section>
-        <section tabIndex={-1} data-tour="backup" id="settings-backup" aria-labelledby="settings-backup-title">
+        <section hidden={panel!=="backup"} tabIndex={-1} data-tour="backup" id="settings-backup" aria-labelledby="settings-backup-title">
           <h2 className="settings-group-title" id="settings-backup-title">Backup &amp; cloud</h2>
           <div className="settings-grid">
         <Card>

@@ -142,7 +142,7 @@ test("compact sidebar, offline profile, practice return and workspace search", a
         automaticPresenceSimulation: true,
       },
     });
-    await click("Settings");
+    await click("Settings");await click("Appearance & security");
     const feedback = p.locator(".hello-feedback");
     await p.evaluate(() => {
       Object.defineProperty(navigator.credentials, "create", {

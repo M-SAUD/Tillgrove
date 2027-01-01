@@ -1,3 +1,4 @@
+import {t} from '../../language';
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import * as Tooltip from "@radix-ui/react-tooltip";
@@ -234,12 +235,12 @@ export function AppSidebar({
     items.map(([id, label, icon]) => (
       <SidebarMenuButton
         key={id}
-        tooltip={label}
+        tooltip={t(label)}
         isActive={page === id}
         onClick={() => navigate(id)}
       >
         {icon}
-        <span>{label}</span>
+        <span>{t(label)}</span>
       </SidebarMenuButton>
     ));
   const popup = (
@@ -374,7 +375,7 @@ export function AppSidebar({
             onClick={() => navigate("settings")}
           >
             <Settings />
-            <span>Settings</span>
+            <span>{t("Settings")}</span>
           </SidebarMenuButton>
           {free && (
             <SidebarMenuButton

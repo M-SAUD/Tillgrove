@@ -119,7 +119,7 @@ test("missing records can be created without losing the draft", async () => {
       .getByRole("menuitem", { name: "Mark unreconciled", exact: true })
       .click();
     await expect(page.getByText("Unreconciled", { exact: true })).toBeVisible();
-    await click("Settings");
+    await click("Settings");await click("Currencies");
     const automatic=page.getByRole('checkbox',{name:'Automatic exchange rate updates'});
     await expect(automatic).toBeChecked();await automatic.uncheck();
     await expect(page.getByText('Automatic rate preference saved.')).toBeVisible();
@@ -130,9 +130,9 @@ test("missing records can be created without losing the draft", async () => {
     await click('Save manual rate');await expect(page.getByText('Manual rate saved.')).toBeVisible();
     await expect(page.getByText(/1 EUR = 1.25 USD/)).toBeVisible();
     await page.getByRole('button',{name:/Remove EUR to USD rate/}).click();await expect(page.getByText('Manual override removed.')).toBeVisible();
-    await click("citrus");
+    await click("Appearance & security");await click("citrus");
     await click("Transactions");
-    await click('Settings');await expect(page.getByRole('checkbox',{name:'Automatic exchange rate updates'})).not.toBeChecked();await expect(page.getByRole('checkbox',{name:'Show estimated account balances'})).toBeChecked();await click('Transactions');
+    await click('Settings');await click('Currencies');await expect(page.getByRole('checkbox',{name:'Automatic exchange rate updates'})).not.toBeChecked();await expect(page.getByRole('checkbox',{name:'Show estimated account balances'})).toBeChecked();await click('Transactions');
     await click("Help about reconciliation status");
     await expect(
       page.getByRole("dialog", { name: "How to reconcile" }),

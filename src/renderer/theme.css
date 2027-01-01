@@ -454,3 +454,10 @@ html .input:focus-visible { outline: 1px solid var(--focus-color); outline-offse
 .settings-grid .theme-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .settings-guide { padding-left: 22px; display: grid; gap: 12px; font-size: .9rem; }
 @media (max-width: 960px) { .settings-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.settings-layout > section[hidden] { display: none; }
+.settings-index button { padding: .65rem .85rem; background: transparent; color: var(--ink); border: 0; border-radius: 6px; cursor: pointer; font: inherit; }
+.settings-index button[aria-pressed="true"] { background: var(--panel); box-shadow: inset 0 -2px currentColor; }
+.settings-layout .settings-grid { grid-template-columns: minmax(0, 1fr); max-width: 64rem; }
+.form-grid > *, .transaction-row > span { min-width: 0; }
+.entry-context { overflow-wrap: anywhere; }

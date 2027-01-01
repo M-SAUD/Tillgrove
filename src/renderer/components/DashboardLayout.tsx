@@ -5,7 +5,7 @@ import { Button, Modal } from './ui';
 const labels = {
   flow:'Cash flow', invoices:'Overdue invoices', bills:'Upcoming bills', balance:'Included balance',
   trend:'Income and spending', expensesPie:'Spending by category', recent:'Recent entries', due:'Outstanding documents',
-  income:'Income', expenses:'Expenses', recurring:'Recurring', budgets:'Budget alerts',
+  income:'Income', expenses:'Expenses', recurring:'Recurring', budgets:'Next payment due',
   incomePie:'Income by category', progress:'Pip and streaks'
 };
 type Widget = keyof typeof labels;

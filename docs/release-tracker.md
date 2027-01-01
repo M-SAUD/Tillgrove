@@ -342,3 +342,9 @@ Live workspace collaboration is outside the launch scope. Shared backup vaults a
 - [x] Superseded by the 16 December owner decision. Keep existing Windows data folders in place. Fresh installs use Tillgrove. Do not migrate the v1 schema.
 - [ ] When the separate marketing site work resumes, consider original guides on budgeting with irregular income and a practical plan for getting out of debt. References for research: https://www.ynab.com/guide/irregular-income and https://www.ynab.com/guide/how-to-get-out-of-debt. Site source and deployment remain paused; do not copy the source articles.
 - 2026-12-14: Requests recorded only; the data path and site have not been changed or tested. Cloud recovery on another device, interruption cleanup, and independent security review remain open.
+
+## Desktop usability review — 1 January 2027
+
+The review branch adds a next-payment card, workspace-day date filters, quieter transaction rows, workspace icon/image preferences, shorter creation fields, and individually selectable Settings panels. Bundled language catalogs cover selected navigation and workspace controls in Sinhala, Tamil, German, Spanish and French. Remaining English screens, messages and translations require further work and review.
+
+Windows type checking, lint, production build and 85 baseline unit tests passed. Two new calendar cases passed independently. The packaged suite passed 12 scenarios on its first run. The remaining scenario was updated to open the Appearance & security panel and passed on rerun. No installer release or cloud deployment was performed.

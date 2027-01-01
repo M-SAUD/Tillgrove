@@ -464,7 +464,7 @@ export default function WorkspaceIcons({
       />
       <div className="ws-icons">
         {matches.map(([name, Icon]) => (
-          <button
+          <button type="button"
             key={name}
             aria-label={name}
             title={name}

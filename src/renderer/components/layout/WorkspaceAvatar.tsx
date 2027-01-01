@@ -1,3 +1,4 @@
+import {workspaceImage} from "./workspace-image";
 import { lazy, Suspense, useState } from "react";
 import { BriefcaseBusiness, Wallet } from "lucide-react";
 import { Button } from "../ui";
@@ -12,7 +13,7 @@ export const colors = [
   "Teal",
   "Slate",
 ];
-type Appearance = { icon?: string; color?: string };
+export type Appearance = { icon?: string; image?: string; color?: string };
 const key = (id: string) => "tillgrove:appearance:" + id;
 export function preference(key: string) {
   try {
@@ -30,10 +31,14 @@ export function initials(name: string) {
     .join("")
     .toUpperCase();
 }
+export function saveAppearance(id: string, appearance: Appearance) {
+  localStorage.setItem(key(id),JSON.stringify(appearance));
+}
 function read(id: string): Appearance {
   try {
-    const { icon, color } = JSON.parse(preference(key(id)));
+    const { icon, color, image } = JSON.parse(preference(key(id)));
     return {
+      image: typeof image === "string" && image.startsWith("data:image/png;base64,") ? image : undefined,
       icon: typeof icon === "string" ? icon : undefined,
       color: colors.includes(color) ? color : undefined,
     };
@@ -55,7 +60,7 @@ export function WorkspaceAvatar({
       className="ws-avatar"
       data-color={draft.color ?? (business ? "Blue" : "Lavender")}
     >
-      {draft.icon === "Initials" ? (
+      {draft.image ? <img src={draft.image} alt="" width="28" height="28"/> : draft.icon === "Initials" ? (
         initials(name)
       ) : draft.icon ? (
         <Suspense fallback={fallback}>
@@ -68,10 +73,13 @@ export function WorkspaceAvatar({
   );
 }
 export function WorkspaceAppearance({
-  close,
+  close, onDraft, onBusy,
   ...props
-}: Props & { close(): void }) {
-  const [draft, set] = useState(() => read(props.id));
+}: Props & { close?(): void; onDraft?(draft: Appearance):void; onBusy?(busy:boolean):void }) {
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
+  const [draft, setDraft] = useState(() => read(props.id));
+  const set = (next: Appearance) => {setDraft(next);onDraft?.(next);};
   return (
     <div className="ws-custom">
       <div className="ws-preview">
@@ -92,13 +100,24 @@ export function WorkspaceAppearance({
           />
         ))}
       </div>
+      <label>Custom workspace image <input type="file" accept="image/png" disabled={busy} onChange={async event=>{
+        const file=event.currentTarget.files?.[0];
+        event.currentTarget.value="";
+        if(!file)return;
+        setBusy(true);onBusy?.(true);setError("");
+        try {const image=await workspaceImage(file);set({...draft,image});}
+        catch(problem){setError(problem instanceof Error ? problem.message : "Could not open this image.");}
+        finally {setBusy(false);onBusy?.(false);}
+      }}/></label>
+      <small>PNG, up to 1 MB and 2048 x 2048 pixels.</small>
+      {error && <p role="alert">{error}</p>}
       <div className="ws-buttons">
-        <Button variant="secondary" onClick={() => set({})}>
+        <Button type="button" variant="secondary" onClick={() => set({})}>
           Reset to default
         </Button>
-        <Button
+        <Button type="button"
           variant="secondary"
-          onClick={() => set({ ...draft, icon: "Initials" })}
+          onClick={() => set({ ...draft, image:undefined, icon: "Initials" })}
         >
           Use initials
         </Button>
@@ -106,17 +125,17 @@ export function WorkspaceAppearance({
       <Suspense fallback="Loading icons...">
         <IconPicker
           current={draft.icon}
-          choose={(icon) => set({ ...draft, icon })}
+          choose={(icon) => set({ ...draft, image:undefined, icon })}
         />
       </Suspense>
-      <Button
+      {close && <Button type="button" disabled={busy}
         onClick={() => {
-          localStorage.setItem(key(props.id), JSON.stringify(draft));
+          try {saveAppearance(props.id,draft);} catch {setError("Could not save this image. Device storage may be full.");return;}
           close();
         }}
       >
         Save appearance
-      </Button>
+      </Button>}
     </div>
   );
 }

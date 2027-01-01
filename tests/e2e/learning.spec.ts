@@ -144,6 +144,7 @@ test("weekly Free preview waits for an idle live dashboard and respects opt-out"
     await expect(
       page.getByLabel("Weekly Cloud preview reminders"),
     ).not.toBeChecked();
+    await click("Appearance & security");
     await expect(
       page.getByText(/ledger and attachments stay unencrypted/),
     ).toBeVisible();
@@ -181,13 +182,13 @@ test('onboarding guided practice completes only after posting an expense', async
     await expect(page.getByRole('status').filter({hasText:'You recorded a practice transaction'})).toBeVisible();
     const result=await page.evaluate(async()=>{const list=await window.ledgerApi.workspaces.list();if(!list.ok)throw Error();const w=list.data.find(x=>x.kind==='practice')!;const entries=await window.ledgerApi.transactions.list(w.id);const progress=await window.ledgerApi.guide.progress();return {entries:entries.ok?entries.data:[],earned:progress.ok?progress.data.earned:[]}});
     expect(result.entries.some(e=>e.amount==='12.5')).toBe(true); expect(result.earned).toContain('personal:expense');
-    await click('Settings');
+    await click('Settings');await click('Appearance & security');
     const showPip=page.getByRole('checkbox',{name:'Show Pip'});
     await showPip.uncheck();
     await expect(page.locator('.buddy')).toHaveCount(0);
     await expect(page.getByRole('progressbar',{name:'Pip level'})).toBeVisible();
     await page.reload();
-    await click('Settings');
+    await click('Settings');await click('Appearance & security');
     await expect(page.getByRole('checkbox',{name:'Show Pip'})).not.toBeChecked();
     await page.getByRole('checkbox',{name:'Show Pip'}).check();
     await expect(page.locator('.pip-panel .buddy')).toBeVisible();

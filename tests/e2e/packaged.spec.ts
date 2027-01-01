@@ -29,8 +29,10 @@ test('restores a local backup through the packaged app and reopens the ledger', 
       });
     }, backups);
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByRole('button',{name:'Backup & cloud',exact:true}).click();
     await page.getByRole('button', { name: 'Create backup', exact: true }).click();
     await expect(page.getByText('Backup saved to', { exact: false })).toBeVisible();
+    await page.getByRole('button',{name:'Appearance & security',exact:true}).click();
     await expect(page.getByRole('button',{name:'Glasses',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Glasses',exact:true}).click();
     await expect(page.getByRole('button',{name:'Glasses',exact:true})).toHaveAttribute('aria-pressed','true');
@@ -44,6 +46,7 @@ test('restores a local backup through the packaged app and reopens the ledger', 
     await page.getByRole('button', { name: 'Create account' }).click();
     await expect(page.getByRole('button', { name: /Added after backup/ })).toBeVisible();
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByRole('button',{name:'Backup & cloud',exact:true}).click();
     await application.evaluate(({ dialog, app }, folder) => {
       Object.assign(dialog, {
         showOpenDialog: async () => ({ canceled: false, filePaths: [folder] }),
@@ -105,9 +108,7 @@ test('packaged neutral workspace supports accounts, grouped transactions, edits,
   await window.getByRole('button',{name:'Continue'}).click();
   await expect(window.getByRole('heading',{name:'Create your first workspace'})).toBeVisible();
   await window.getByLabel('Workspace name').fill('E2E Workspace');
-  await window.getByLabel('Locale').fill('invalid_locale');await window.getByRole('button',{name:'Continue'}).click();
-  await expect(window.getByRole('alert')).toContainText('Enter a valid locale');
-  await window.getByLabel('Locale').fill('en-US');await window.getByLabel('Timezone').fill('Not/AZone');await window.getByRole('button',{name:'Continue'}).click();
+  await window.getByLabel('Timezone').fill('Not/AZone');await window.getByRole('button',{name:'Continue'}).click();
   await expect(window.getByRole('alert')).toContainText('Enter a valid time zone');
   await window.getByLabel('Timezone').fill('UTC');await window.getByRole('button',{name:'Continue'}).click();
   await window.getByRole('button',{name:'Continue'}).click();
@@ -152,6 +153,7 @@ test('packaged neutral workspace supports accounts, grouped transactions, edits,
   await expect(window.getByRole('heading',{name:'E2E Cash'})).toBeVisible();await expect(window.getByText(/70\.00/).first()).toBeVisible();
   expect(fs.existsSync(path.join(data,'elite-ledger.sqlite'))).toBe(true);
   await window.getByRole('button',{name:'Settings',exact:true}).click();
+  await window.getByRole('button',{name:'Appearance & security',exact:true}).click();
   await window.getByRole('button',{name:'citrus',exact:true}).click();
   await expect.poll(()=>window.evaluate(async()=> {const r=await globalThis.window.ledgerApi.preferences.theme();return r.ok && r.data})).toBe('citrus');
   await application.close();application=await electron.launch({executablePath,args:[`--user-data-dir=${data}`]});window=await application.firstWindow();
@@ -169,6 +171,7 @@ test('packaged neutral workspace supports accounts, grouped transactions, edits,
   await expect(window.getByRole('dialog',{name:'Tillgrove Guide'})).toBeVisible();
   await window.getByRole('dialog',{name:'Tillgrove Guide'}).getByRole('button',{name:'Close'}).click();
   await window.screenshot({path:'test-results/settings-polish.png'});
+  await window.getByRole('button',{name:'Backup & cloud',exact:true}).click();
   const cloud = window.getByRole('region',{name:'Cloud backup'});
   await expect(cloud).toContainText('$9 USD per month');
   await expect(cloud).toContainText('$15 USD per user per month');
@@ -178,9 +181,8 @@ test('packaged neutral workspace supports accounts, grouped transactions, edits,
   const dialog=window.getByRole('dialog',{name:'New workspace'});
   await dialog.getByLabel('Workspace name').fill('Regional workspace');
   await dialog.getByRole('combobox',{name:'Workspace purpose'}).click();await window.getByRole('option',{name:'Personal',exact:true}).click();
-  await dialog.getByLabel('Locale').fill('bad_locale');await dialog.getByRole('button',{name:'Create workspace'}).click();
-  await expect(dialog.getByRole('alert')).toContainText('Enter a valid locale');
-  await dialog.getByLabel('Locale').fill('en-GB');await dialog.getByLabel('Timezone').fill('Europe/London');await dialog.getByRole('combobox',{name:'Fiscal year starts'}).click();await window.getByRole('option',{name:'April'}).click();
+  await expect(dialog.getByLabel('Locale')).toHaveCount(0);
+  await dialog.getByLabel('Timezone').fill('Europe/London');await dialog.getByRole('combobox',{name:'Fiscal year starts'}).click();await window.getByRole('option',{name:'April'}).click();
   await dialog.getByRole('button',{name:'Create workspace'}).click();
   await expect(window.getByRole('button',{name:/^Switch workspace/})).toContainText('Regional workspace');
   await expect(window.getByRole('combobox',{name:'Active workspace'})).toHaveCount(0);
@@ -197,7 +199,7 @@ test('packaged neutral workspace supports accounts, grouped transactions, edits,
     if (!workspaces.ok) throw new Error(workspaces.error.message);
     return workspaces.data.map(({ name, locale }) => ({ name, locale }));
   });
-  expect(formatting.find(item => item.name === 'Regional workspace')?.locale).toBe('en-GB');
+  expect(formatting.find(item => item.name === 'Regional workspace')?.locale).toBe(await window.evaluate(()=>navigator.language));
  }finally{await application.close().catch(()=>undefined);fs.rmSync(data,{recursive:true,force:true})}
 });
 
