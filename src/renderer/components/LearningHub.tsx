@@ -308,6 +308,11 @@ export function LearningHub({
         document.querySelector('[data-tour="' + (controls[id] ?? id) + '"]') ??
         root.querySelector("h2,h1") ??
         first;
+      const hiddenPanel=(specific.closest('section[hidden][id^="settings-"]') ?? first.closest('section[hidden][id^="settings-"]'));
+      if(hiddenPanel){
+        document.querySelector<HTMLButtonElement>('.settings-index button[aria-controls="'+hiddenPanel.id+'"]')?.click();
+        continue;
+      }
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const d = driver({
         animate: !reduce,

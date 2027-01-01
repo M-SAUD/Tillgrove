@@ -32,6 +32,7 @@ const api: LedgerApi = {
   audit: { list: (workspaceId) => invoke('audit:list', workspaceId) },
   cloud: {
     status: () => invoke('cloud:status'),
+    checkout: (action) => invoke('cloud:checkout',action),
     signIn: () => invoke('cloud:sign-in'),
     signOut: () => invoke('cloud:sign-out'),
     deleteAccount: () => invoke('cloud:delete-account'),

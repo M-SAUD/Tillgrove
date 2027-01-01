@@ -18,7 +18,7 @@ test("compact sidebar, offline profile, practice return and workspace search", a
     await p.getByLabel("Confirm PIN").fill("2468");
     await click("Create PIN");
     await click("Personal Practice");
-    await expect(p.getByText("Monthly salary", { exact: true })).toBeVisible();
+    await p.getByRole("button",{name:"Last 6 months",exact:true}).click();await expect(p.getByText("Monthly salary", { exact: true })).toBeVisible();
     await expect(p.locator(".practice-notice")).toBeVisible();
     await expect(p.locator(".titlebar-mark")).toHaveCount(1);
     await expect(p.locator(".tg-sidebar img")).toHaveCount(0);
@@ -93,6 +93,7 @@ test("compact sidebar, offline profile, practice return and workspace search", a
     await expect(switcher.locator('[data-color="Rose"]')).toBeVisible();
     await switcher.click();
     await click("Explore practice mode");
+    await click("Last 6 months");
     await expect(p.getByText("Design services", { exact: true })).toBeVisible();
     await click("Return to finances");
     await expect(switcher).toContainText(name);

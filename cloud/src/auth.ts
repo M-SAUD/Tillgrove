@@ -1,4 +1,4 @@
-﻿import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
+import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import { bodyObject, invalid, json, unauthorized, type Account, type Identity, type ReadyEnv } from './http';
 
 const jwksByIssuer = new Map<string, JWTVerifyGetKey>();
@@ -28,8 +28,8 @@ function remoteKeys(issuer: string): JWTVerifyGetKey {
 function base64(bytes: Uint8Array) {
   return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
-function randomToken() { return base64(crypto.getRandomValues(new Uint8Array(32))); }
-async function hash(value: string) { return base64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))); }
+export function randomToken() { return base64(crypto.getRandomValues(new Uint8Array(32))); }
+export async function hash(value: string) { return base64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))); }
 function tokenLike(value: unknown): value is string {
   return typeof value === 'string' && value.length === 43 && base64url.test(value);
 }
@@ -50,10 +50,14 @@ export async function authorizeDesktop(request: Request, env: ReadyEnv, issuer: 
     'UPDATE accounts SET access_subject = ? WHERE email = ? AND approved = 1 AND (access_subject IS NULL OR access_subject = ?) RETURNING id',
   ).bind(claims.sub, email, claims.sub).first<{id: string}>();
   if (!account) return unauthorized();
+  return issueDesktopCode(env,account.id,challenge,state,Math.min(Date.now(),claims.iat*1000)+300000);
+}
+
+export async function issueDesktopCode(env:ReadyEnv, accountId:string, challenge:string, state:string, freshUntil:number) {
   const code = randomToken(), now = Date.now();
-  await env.DB.prepare('DELETE FROM desktop_codes WHERE account_id = ? AND expires_at <= ?').bind(account.id, now).run();
+  await env.DB.prepare('DELETE FROM desktop_codes WHERE account_id = ? AND expires_at <= ?').bind(accountId, now).run();
   await env.DB.prepare('INSERT INTO desktop_codes VALUES (?, ?, ?, ?, ?)').bind(
-    await hash(code), account.id, challenge, now + 90_000, Math.min(now, claims.iat * 1000) + 300_000,
+    await hash(code), accountId, challenge, now + 90_000, freshUntil,
   ).run();
   const callback = new URL('trackbuddy://cloud-auth');
   callback.searchParams.set('code', code);

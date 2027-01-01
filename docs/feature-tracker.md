@@ -2,7 +2,7 @@
 
 This tracker records product features and pending pricing decisions. Update the **Tier decision** cell after the product owner decides whether a feature belongs in Free or Paid. An undecided tier is not a feature restriction.
 
-Local use is free. Individual costs USD 9 per month. Business costs USD 15 per user per month and includes team access and roles. The beta allowance is 1 GB per personal or shared vault. Cloud backup is not available to customers yet. The payment gateway remains undecided. All local features are free and cloud features are paid by owner decision; planned features are not yet customer-ready.
+Local use is free. Individual costs USD 9 per month. Business costs USD 15 per user per month and includes team access and roles. The beta allowance is 1 GB per personal or shared vault. Cloud backup is not available to customers yet. Creem is integrated for private Individual sandbox testing on this review branch. Live merchant approval, payout verification, and public checkout remain open. All local features are free and cloud features are paid by owner decision; planned features are not yet customer-ready.
 
 A feature marked **Available** exists in the current development branch. It is not a guarantee that the feature is complete or ready for financial, legal, or tax use. **Planned** means no customer-ready capability is available. Review the [release tracker](release-tracker.md) for validation and release work.
 
@@ -79,7 +79,7 @@ All local capabilities, including planned local capabilities, are classified Fre
 - [x] Prefer Supabase Google authentication for private development; integration and identity migration remain unverified.
 - [x] Defer shared-workspace history and recovery to the future roadmap.
 - [ ] Decide how first sign-in handles a saved local name when the cloud profile already has a different name.
-- [ ] Choose a payment gateway before offering paid subscriptions.
+- [ ] Verify merchant approval and a real payout before offering paid subscriptions. Creem Test Mode integration is available for private staging.
 - [ ] Set storage add-on terms, over-quota behavior and recovery rules for selected backup deletion. See the [owner decision list](launch-roadmap-and-open-decisions.md#owner-decisions-still-open).
 - [x] Retain backups after cancellation and require reactivation to access them. Leave account deletion available.
 - [ ] Validate cloud costs, support costs, and customer demand against the proposed price.

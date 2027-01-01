@@ -1,3 +1,4 @@
+import { t } from '../language';
 import { useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, SlidersHorizontal } from 'lucide-react';
 import { Button, Modal } from './ui';
@@ -45,7 +46,7 @@ export function DashboardLayout({id,business,toolbar,widgets}:{
     setLayout(draft); setOpen(false);
   }
   return <>
-    <div className="overview-title"><h1>Overview</h1>
+    <div className="overview-title"><h1>{t("Overview")}</h1>
       <Button variant="secondary" onClick={()=>{setDraft(layout);setError('');setOpen(true)}}><SlidersHorizontal/> Customize dashboard</Button>
     </div>
     {toolbar}

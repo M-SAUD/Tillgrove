@@ -21,7 +21,7 @@ test('restores a local backup through the packaged app and reopens the ledger', 
     await page.getByLabel('Confirm PIN').fill('2468');
     await page.getByRole('button', { name: 'Create PIN' }).click();
     await page.getByRole('button', { name: 'Personal Practice' }).click();
-    await expect(page.getByText('Monthly salary', { exact: true })).toBeVisible();
+    await page.getByRole("button",{name:"Last 6 months",exact:true}).click();await expect(page.getByText('Monthly salary', { exact: true })).toBeVisible();
 
     await application.evaluate(({ dialog }, directory) => {
       Object.assign(dialog, {
@@ -63,7 +63,7 @@ test('restores a local backup through the packaged app and reopens the ledger', 
     page = await application.firstWindow();
     await page.getByLabel('PIN').fill('2468');
     await page.getByRole('button', { name: 'Unlock' }).click();
-    await expect(page.getByText('Monthly salary', { exact: true })).toBeVisible();
+    await page.getByRole("button",{name:"Last 6 months",exact:true}).click();await expect(page.getByText('Monthly salary', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Accounts', exact: true }).click();
     await expect(page.getByRole('button', { name: /Everyday account/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Added after backup/ })).toHaveCount(0);
@@ -206,7 +206,7 @@ test('packaged neutral workspace supports accounts, grouped transactions, edits,
 test('sample workspace is separate and can be removed',async()=>{
  const data=fs.mkdtempSync(path.join(os.tmpdir(),'trackbuddy-demo-e2e-')),executablePath=path.resolve(process.env.TILLGROVE_E2E_EXE || 'out/Tillgrove-win32-x64/Tillgrove.exe');
  const application=await electron.launch({executablePath,args:[`--user-data-dir=${data}`]});
- try {const window=await application.firstWindow();await window.getByLabel(/^PIN/).fill('2468');await window.getByLabel('Confirm PIN').fill('2468');await window.getByRole('button',{name:'Create PIN'}).click();await window.getByRole('button',{name:'Personal Practice'}).click();await expect(window.getByText('Monthly salary',{exact:true})).toBeVisible();await window.getByRole('button',{name:'Settings',exact:true}).click();window.on('dialog',(dialog)=>dialog.accept());await window.getByRole('button',{name:'Remove sample workspace'}).click();await expect(window.getByRole('heading',{name:'Welcome back'})).toBeVisible();} finally {await application.close();fs.rmSync(data,{recursive:true,force:true})}
+ try {const window=await application.firstWindow();await window.getByLabel(/^PIN/).fill('2468');await window.getByLabel('Confirm PIN').fill('2468');await window.getByRole('button',{name:'Create PIN'}).click();await window.getByRole('button',{name:'Personal Practice'}).click();await window.getByRole("button",{name:"Last 6 months",exact:true}).click();await expect(window.getByText('Monthly salary',{exact:true})).toBeVisible();await window.getByRole('button',{name:'Settings',exact:true}).click();window.on('dialog',(dialog)=>dialog.accept());await window.getByRole('button',{name:'Remove sample workspace'}).click();await expect(window.getByRole('heading',{name:'Welcome back'})).toBeVisible();} finally {await application.close();fs.rmSync(data,{recursive:true,force:true})}
 });
 
 
@@ -216,7 +216,7 @@ test('keeps transaction summaries and category charts separate by currency', asy
  try {
   const window=await application.firstWindow();
   await window.getByLabel(/^PIN/).fill('2468');await window.getByLabel('Confirm PIN').fill('2468');await window.getByRole('button',{name:'Create PIN'}).click();await window.getByRole('button',{name:'Business Practice'}).click();
-  await expect(window.getByText('Design services',{exact:true})).toBeVisible();
+  await window.getByRole("button",{name:"Last 6 months",exact:true}).click();await expect(window.getByText('Design services',{exact:true})).toBeVisible();
   await window.evaluate(async()=>{
    const unwrap=<T>(result:{ok:true;data:T}|{ok:false;error:{message:string}}):T=>{if(!result.ok)throw new Error(result.error.message);return result.data};
    const workspace=unwrap(await globalThis.window.ledgerApi.workspaces.list())[0]!;

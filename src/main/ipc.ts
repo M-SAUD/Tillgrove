@@ -140,6 +140,7 @@ export function registerIpc(attachments: AttachmentsService, allowedOrigins: str
     const resolved = path.resolve(target.filePath); fs.writeFileSync(resolved, data); return resolved;
   });
   register('cloud:status', cloud.status);
+  register('cloud:checkout', (_event,action) => cloud.checkout(action));
   register('cloud:sign-in', cloud.signIn);
   register('cloud:sign-out', cloud.signOut);
   register('cloud:delete-account', async () => {

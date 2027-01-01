@@ -61,6 +61,7 @@ export interface LedgerApi {
   audit: { list(workspaceId: Id): Promise<Result<AuditEvent[]>> };
   cloud: {
     status(): Promise<Result<CloudStatus>>;
+    checkout(action?:"checkout"|"portal"): Promise<Result<void>>;
     signIn(): Promise<Result<CloudStatus>>;
     signOut(): Promise<Result<void>>;
     deleteAccount(): Promise<Result<boolean>>;
@@ -77,6 +78,6 @@ export interface LedgerApi {
 }
 declare global { interface Window { ledgerApi: LedgerApi } }
 
-export interface CloudStatus { configured: boolean; connected: boolean; account?: { plan: 'individual' | 'business' | null; cloudBackupAvailable: boolean } }
+export interface CloudStatus { configured: boolean; connected: boolean; account?: { testCheckout?: boolean; testPortal?: boolean; plan: 'individual' | 'business' | null; cloudBackupAvailable: boolean } }
 export interface CloudVault { id: string; kind: string; role: string }
 export interface CloudBackup { id: string; bytes: number; createdAt: string; partCount: number }

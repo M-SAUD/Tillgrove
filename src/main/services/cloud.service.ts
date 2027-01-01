@@ -9,7 +9,7 @@ import { cloudLimit, cloudPartSize, openSnapshot, sealSnapshot } from './cloud-s
 import type { BackupCredential } from './backup-crypto';
 
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,100}$/);
-const accountSchema = z.object({ plan: z.enum(['individual', 'business', 'none']).nullable().optional(), cloudBackupAvailable: z.boolean() });
+const accountSchema = z.object({ testCheckout:z.boolean().optional(),testPortal:z.boolean().optional(), plan: z.enum(['individual', 'business', 'none']).nullable().optional(), cloudBackupAvailable: z.boolean() });
 const vaultSchema = z.object({ id, kind: z.string(), role: z.string() });
 const backupSchema = z.object({ id, bytes: z.number().int().positive().max(cloudLimit), createdAt: z.string(), partCount: z.number().int().positive().max(Math.ceil(cloudLimit / cloudPartSize)) });
 let pending: { verifier: string; state: string; expires: number } | undefined;
@@ -86,6 +86,13 @@ export const cloud = {
     if (!configured || !currentSession()) return { configured, connected: false };
     const account = accountSchema.parse(await (await request('/v1/account')).json());
     return { configured, connected: true, account: { ...account, plan: account.plan === "none" ? null : account.plan ?? null } };
+  },
+  async checkout(action:unknown = "checkout") {
+    const route=z.enum(["checkout","portal"]).parse(action);
+    const result = z.object({url:z.string().url()}).parse(await (await request('/v1/billing/'+route,json({}))).json());
+    const url=new URL(result.url);
+    if (!['https://www.creem.io','https://creem.io','https://checkout.creem.io'].includes(url.origin) || url.username || url.password) throw new Error('Invalid checkout address.');
+    await shell.openExternal(url.href);
   },
   async signIn() {
     if (currentSession()) return cloud.status();

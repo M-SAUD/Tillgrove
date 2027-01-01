@@ -348,3 +348,11 @@ Live workspace collaboration is outside the launch scope. Shared backup vaults a
 The review branch adds a next-payment card, workspace-day date filters, quieter transaction rows, workspace icon/image preferences, shorter creation fields, and individually selectable Settings panels. Bundled language catalogs cover selected navigation and workspace controls in Sinhala, Tamil, German, Spanish and French. Remaining English screens, messages and translations require further work and review.
 
 Windows type checking, lint, production build and 85 baseline unit tests passed. Two new calendar cases passed independently. The packaged suite passed 12 scenarios on its first run. The remaining scenario was updated to open the Appearance & security panel and passed on rerun. No installer release or cloud deployment was performed.
+
+## Private integrations and Windows verification — 1 January 2027
+
+The stacked review branch wires Google sign-in through Supabase to the existing desktop session and backup vaults. Private staging accounts can open a Creem Test Mode checkout or billing portal. Signed payment notifications and server-side subscription lookups control Individual sandbox access. Google and billing require explicit staging configuration. Setup and the second-device exercise are in the cloud README.
+
+Type checking, lint, production build, all 87 unit tests, all 12 Worker tests, Windows packaging and all 14 packaged Playwright scenarios passed. The Worker integration tests use simulated provider responses. The packaged tests cover invalid and valid workspace images, language persistence and Settings panel navigation. Fixed the translated Settings button's accessible name and date-sensitive tests that expected a two-day-old Practice entry in the current month on January 1.
+
+Open: actual staging Google consent, Creem sandbox purchase, webhook delivery, portal and second-device restore with fictional data. Provide the staging Worker and Supabase project, approved test identity and a configured Creem test product through the private staging setup. Full translation coverage, commercial policy and public release review remain open.

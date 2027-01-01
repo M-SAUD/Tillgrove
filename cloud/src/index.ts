@@ -1,3 +1,5 @@
+import {billingPortal,startCheckout,billingWebhook,testBilling,refreshTestAccess} from './creem';
+import {startGoogle,finishGoogle} from './google';
 import { authorizeDesktop, desktopIdentity, redeemDesktop, teamIssuer } from './auth';
 import { backupRoute, deleteAccount, requiredVault, vaults } from './backups';
 import { ApiError, type Environment, type ReadyEnv, json, MAX_BYTES, notFound, PART_BYTES, reject } from './http';
@@ -9,8 +11,13 @@ export type { Environment } from './http';
 
 async function route(request: Request, env: ReadyEnv, issuer: string, audience: string, testKeys?: JWTVerifyGetKey) {
   const path = new URL(request.url).pathname;
+  if (env.GOOGLE_STAGING_ENABLED === 'true' && request.method === 'GET') {
+    if (path === '/v1/desktop/authorize') return startGoogle(request,env);
+    if (path === '/v1/desktop/google/callback') return finishGoogle(request,env);
+  }
   if (path === '/v1/desktop/authorize' && request.method === 'GET') return authorizeDesktop(request, env, issuer, audience, testKeys);
   if (path === '/v1/desktop/session' && request.method === 'POST') return redeemDesktop(request, env);
+  if (path === '/v1/billing/creem/webhook' && request.method === 'POST') return billingWebhook(request,env);
   const identity = await desktopIdentity(request, env);
   const { account, sessionDigest } = identity;
   if (path === '/v1/desktop/session' && request.method === 'DELETE') {
@@ -18,9 +25,14 @@ async function route(request: Request, env: ReadyEnv, issuer: string, audience: 
     return json({ signedOut: true });
   }
   if (path === '/v1/account' && request.method === 'DELETE') return deleteAccount(request, env, identity);
+  await refreshTestAccess(env,account,path==='/v1/account' && request.method==='GET');
+  if (path === '/v1/billing/portal' && request.method === 'POST') return billingPortal(env,account);
+  if (path === '/v1/billing/checkout' && request.method === 'POST') return startCheckout(env,account);
   if (path === '/v1/account' && request.method === 'GET') {
     return json({
       accountId: account.id,
+      testPortal: testBilling(env) && !!await env.DB.prepare('SELECT 1 FROM creem_test_orders WHERE account_id=? AND subscription_id IS NOT NULL').bind(account.id).first(),
+      testCheckout: testBilling(env) && account.plan==='none' && account.deleting_at===null && !!await env.DB.prepare('SELECT account_id FROM google_test_accounts WHERE account_id=?').bind(account.id).first(),
       plan: account.plan,
       cloudBackupAvailable: (await vaults(env, identity)).length > 0,
       storageLimitBytes: MAX_BYTES,
@@ -43,11 +55,11 @@ async function route(request: Request, env: ReadyEnv, issuer: string, audience: 
 
 export async function handleRequest(request: Request, env: Environment, testKeys?: JWTVerifyGetKey): Promise<Response> {
   const issuer = teamIssuer(env.ACCESS_TEAM_DOMAIN), audience = env.ACCESS_AUDIENCE?.trim();
-  if (!issuer || !audience || !env.DB || !env.BACKUPS || env.PRIVATE_BETA_ENABLED !== 'true') {
+  if ((env.GOOGLE_STAGING_ENABLED !== 'true' && (!issuer || !audience)) || !env.DB || !env.BACKUPS || env.PRIVATE_BETA_ENABLED !== 'true') {
     return json({ code: 'service_disabled', error: 'Private cloud beta is unavailable.' }, 503);
   }
   try {
-    return await route(request, { ...env, DB: env.DB, BACKUPS: env.BACKUPS }, issuer, audience, testKeys);
+    return await route(request, { ...env, DB: env.DB, BACKUPS: env.BACKUPS }, issuer ?? '', audience ?? '', testKeys);
   } catch (error) {
     if (error instanceof ApiError) return json({ code: error.code, error: error.message }, error.status);
     return json({ code: 'service_unavailable', error: 'Cloud service unavailable. Try again.' }, 503);

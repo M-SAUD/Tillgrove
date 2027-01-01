@@ -370,7 +370,7 @@ export function AppSidebar({
         </SidebarContent>
         <SidebarFooter>
           <SidebarMenuButton
-            tooltip="Settings"
+            tooltip={t("Settings")}
             isActive={page === "settings"}
             onClick={() => navigate("settings")}
           >

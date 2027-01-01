@@ -107,6 +107,8 @@ export function CloudBackupPanel() {
             {status.connected ? (
               <>
                 <p className="muted">{hasAccess ? `Cloud access: ${status.account?.plan === "business" ? "Business" : "Individual"}.` : "An active plan is required to use cloud backup."}</p>
+                {status.account?.testPortal && <Button disabled={busy} onClick={()=>run(async()=>{unwrap(await window.ledgerApi.cloud.checkout("portal"));})}>Manage test subscription</Button>}
+                {!status.account?.testPortal && status.account?.testCheckout && <Button disabled={busy} onClick={()=>run(async()=>{unwrap(await window.ledgerApi.cloud.checkout());setMessage("Finish the test purchase with Creem, then refresh cloud status.");})}>Open Creem test checkout</Button>}
                 <Button variant="secondary" disabled={busy} onClick={() => run(async () => {
                   unwrap(await window.ledgerApi.cloud.signOut());
                   setPending(undefined);

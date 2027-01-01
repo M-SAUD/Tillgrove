@@ -815,7 +815,7 @@ function PageHeader({
     <div className={`page-header ${compact?'compact-page-header':''}`}>
       <div>
         <p className="eyebrow">{eyebrow}</p>
-        <h1>{title}</h1>
+        <h1>{t(title)}</h1>
       </div>
       <div className="header-actions">{actions}</div>
     </div>
@@ -3012,7 +3012,7 @@ function SettingsPage({ workspace }: { workspace: Workspace }) {
           <div className="settings-grid">
         <Card>
           <h2>{workspace.name}</h2>
-          <Field label="Language"><Select value={language()} onValueChange={setLanguage}>{Object.entries(languages).map(([code,name])=><option key={code} value={code}>{name}</option>)}</Select></Field>
+
           <div className="settings-list">
 
             <div>
@@ -3039,6 +3039,7 @@ function SettingsPage({ workspace }: { workspace: Workspace }) {
         <section hidden={panel!=="device"} tabIndex={-1} data-tour="theme" id="settings-device" aria-labelledby="settings-device-title">
           <h2 className="settings-group-title" id="settings-device-title">Appearance &amp; security</h2>
           <div className="settings-grid">
+        <Card><h2>{t("Language")}</h2>          <Field label="Language"><Select value={language()} onValueChange={setLanguage}>{Object.entries(languages).map(([code,name])=><option key={code} value={code}>{name}</option>)}</Select></Field></Card>
         <Card>
           <h2>Appearance</h2>
           <p className="muted">Choose a theme for this device.</p>

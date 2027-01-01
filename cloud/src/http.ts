@@ -24,6 +24,12 @@ export interface Bucket {
   list(options: { prefix: string; limit: number }): Promise<{ objects: { key: string }[] }>;
 }
 export interface Environment {
+  GOOGLE_STAGING_ENABLED?: string;
+  SUPABASE_URL?: string;
+  SUPABASE_PUBLISHABLE_KEY?: string;
+  CREEM_TEST_API_KEY?: string;
+  CREEM_TEST_PRODUCT_ID?: string;
+  CREEM_TEST_WEBHOOK_SECRET?: string;
   DB?: Database;
   BACKUPS?: Bucket;
   ACCESS_TEAM_DOMAIN?: string;

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { beforeAll, beforeEach, afterEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair, type JWTVerifyGetKey } from 'jose';
 import { handleRequest } from '../src/index';
 import { MAX_BYTES, PART_BYTES, type Bucket, type Database, type Environment, type Statement } from '../src/http';
@@ -21,7 +21,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   sql = new DatabaseSync(':memory:');
-  for (const file of ['0001_accounts.sql', '0002_backup_service.sql', '0003_shared_workspaces.sql']) sql.exec(readFileSync('cloud/migrations/' + file, 'utf8'));
+  for (const file of ['0001_accounts.sql', '0002_backup_service.sql', '0003_shared_workspaces.sql','0004_private_integrations.sql']) sql.exec(readFileSync('cloud/migrations/' + file, 'utf8'));
   const db: Database = {
     prepare(query) {
       const statement = sql.prepare(query);
@@ -276,4 +276,76 @@ describe('private beta cloud service', () => {
     expect((await send('/v1/account', 'GET', owner)).status).toBe(401);
     expect([...objects.keys()]).toEqual(['vaults/other/file']);
   });
+});
+
+it('binds a private Google login to the browser, the linked subject and the desktop verifier',async()=>{
+  add('tester','none',0);
+  Object.assign(env,{GOOGLE_STAGING_ENABLED:'true',SUPABASE_URL:'https://fictional.supabase.co',SUPABASE_PUBLISHABLE_KEY:'fictional-public',ACCESS_TEAM_DOMAIN:undefined,ACCESS_AUDIENCE:undefined});
+  sql.prepare('INSERT INTO google_test_accounts VALUES(?,?,?)').run(env.SUPABASE_URL!,'test-subject','tester');
+  const challenge=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))).toString('base64url');
+  const start=await send('/v1/desktop/authorize?challenge='+challenge+'&state='+state);
+  const location=new URL(start.headers.get('location')!);
+  expect(location.origin).toBe(env.SUPABASE_URL);
+  expect(location.searchParams.get('provider')).toBe('google');
+  const callback=location.searchParams.get('redirect_to')+'?code=fictional-code';
+  const cookie=start.headers.get('set-cookie')!.split(';')[0]!;
+  expect((await handleRequest(new Request(callback),env)).status).toBe(401);
+  const provider=vi.spyOn(globalThis,'fetch').mockImplementation(async(url,init)=>{
+    expect(String(url)).toBe(env.SUPABASE_URL+'/auth/v1/token?grant_type=pkce');
+    const tokenRequest=JSON.parse(String(init?.body));
+    const actual=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(tokenRequest.code_verifier))).toString('base64url');
+    expect(actual).toBe(location.searchParams.get('code_challenge'));
+    return Response.json({user:{id:'test-subject',app_metadata:{provider:'google'}}});
+  });
+  try {
+    const finish=()=>handleRequest(new Request(callback,{headers:{cookie}}),env);
+    const result=await finish();
+    const deepLink=new URL(result.headers.get('location')!);
+    expect(deepLink.searchParams.get('state')).toBe(state);
+    expect((await finish()).status).toBe(401);
+    expect((await send('/v1/desktop/session','POST',undefined,{code:deepLink.searchParams.get('code'),verifier})).status).toBe(200);
+  } finally {provider.mockRestore();}
+});
+
+it('grants the linked test buyer a vault after verified payment and removes upload access on expiry',async()=>{
+  add('buyer','none',0);add('other','none',0);
+  const token=await signIn('buyer'), other=await signIn('other');
+  sql.prepare('INSERT INTO google_test_accounts VALUES(?,?,?)').run('https://example.supabase.co','test-user','buyer');
+  expect((await send('/v1/billing/checkout','POST',token)).status).toBe(404);
+  Object.assign(env,{CREEM_TEST_API_KEY:'creem_test_fictional',CREEM_TEST_PRODUCT_ID:'prod_fixture',CREEM_TEST_WEBHOOK_SECRET:'sample-secret'});
+  let requestId='',status='active';
+  const checkoutUrl='https://checkout.creem.io/ch_fixture';
+  const provider=vi.spyOn(globalThis,'fetch').mockImplementation(async(url,init)=>{
+    const path=new URL(String(url));
+    expect(path.origin).toBe('https://test-api.creem.io');
+    if (path.pathname==='/v1/checkouts') {
+      requestId=JSON.parse(String(init?.body)).request_id;
+      return Response.json({id:'ch_fixture',mode:'test',product:'prod_fixture',request_id:requestId,checkout_url:checkoutUrl});
+    }
+    if(path.pathname==='/v1/customers/billing'){
+      expect(JSON.parse(String(init?.body))).toEqual({customer_id:'cust_fixture'});
+      return Response.json({customer_portal_link:'https://creem.io/portal/test'});
+    }
+    expect(path.searchParams.get('subscription_id')).toBe('sub_fixture');
+    return Response.json({id:'sub_fixture',mode:'test',customer:'cust_fixture',product:'prod_fixture',status,current_period_end_date:new Date(Date.now()+86400000).toISOString()});
+  });
+  try {
+    expect((await send('/v1/billing/checkout','POST',other)).status).toBe(403);
+    expect(await (await send('/v1/billing/checkout','POST',token)).json()).toEqual({url:checkoutUrl});
+    const event=JSON.stringify({eventType:'checkout.completed',object:{mode:'test',id:'ch_fixture',request_id:requestId,subscription:'sub_fixture',product:'prod_fixture'}});
+    const key=await crypto.subtle.importKey('raw',new TextEncoder().encode('sample-secret'),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+    const mac=Buffer.from(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(event))).toString('hex');
+    const deliver=(signature:string)=>handleRequest(new Request('https://example.com/v1/billing/creem/webhook',{method:'POST',body:event,headers:{'creem-signature':signature}}),env,keys);
+    expect((await deliver('0'.repeat(64))).status).toBe(403);
+    expect(await (await send('/v1/vaults','GET',token)).json()).toEqual({vaults:[]});
+    expect((await deliver(mac)).status).toBe(200);
+    expect((await deliver(mac)).status).toBe(200);
+    expect(await (await send('/v1/vaults','GET',token)).json()).toMatchObject({vaults:[{id:'buyer',role:'owner'}]});
+    expect((await send('/v1/billing/portal','POST',other)).status).toBe(403);
+    expect((await send('/v1/billing/portal','POST',token)).status).toBe(200);
+    status='expired';
+    expect(await (await send('/v1/account','GET',token)).json()).toMatchObject({plan:'none',cloudBackupAvailable:false});
+    expect((await deliver(mac)).status).toBe(200);
+    expect(await (await send('/v1/vaults','GET',token)).json()).toEqual({vaults:[]});
+  } finally {provider.mockRestore();}
 });
